@@ -74,6 +74,49 @@
   border-bottom-color: #261129;
 }
 
+/* Secondary Sub-Category Filter Tabs (Unboxed Underline) */
+.sub-pills-bar {
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-white);
+}
+
+.sub-pills-scroll {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.sub-pills-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.sub-pill {
+  padding: 12px 2px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: #634D66;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.sub-pill:hover {
+  color: #D47A98;
+}
+
+.sub-pill.is-active {
+  color: #261129;
+  border-bottom-color: #261129;
+}
+
 /* Filter & Sort Toolbar */
 .shop-toolbar-wrap {
   border-bottom: 1px solid var(--border-hairline);

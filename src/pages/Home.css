@@ -12,6 +12,10 @@
   gap: 56px;
 }
 
+.hero-grid > * {
+  min-width: 0;
+}
+
 .hero-eyebrow {
   color: var(--ink-gray);
   display: block;
@@ -73,6 +77,9 @@
 /* Categories Infinite Slideshow */
 .categories-slideshow {
   position: relative;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .slideshow-viewport {
@@ -329,7 +336,7 @@
 
 @media (max-width: 767px) {
   .categories-slideshow {
-    margin: 0 -20px;
+    margin: 0;
   }
 
   .slideshow-slide {

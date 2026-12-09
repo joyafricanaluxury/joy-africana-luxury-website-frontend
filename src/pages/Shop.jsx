@@ -27,9 +27,11 @@ function Shop({ onQuickAdd }) {
   const navigate = useNavigate();
 
   const initialCategory = slug || searchParams.get('category') || 'all';
+  const initialSub = searchParams.get('sub') || 'all';
   const initialSort = searchParams.get('sort') || 'featured';
 
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+  const [selectedSubCategory, setSelectedSubCategory] = useState(initialSub);
   const [selectedSizes, setSelectedSizes] = useState([]);
   const [selectedColors, setSelectedColors] = useState([]);
   const [minPrice, setMinPrice] = useState('');
@@ -40,21 +42,38 @@ function Shop({ onQuickAdd }) {
   // Sync when route param or query param changes
   useEffect(() => {
     const nextCat = slug || searchParams.get('category') || 'all';
+    const nextSub = searchParams.get('sub') || 'all';
     setSelectedCategory(nextCat);
+    setSelectedSubCategory(nextSub);
   }, [slug, searchParams]);
 
   const activeCategoryObj = CATEGORIES.find((c) => c.slug === selectedCategory);
 
+  const availableSubCategories = useMemo(() => {
+    if (activeCategoryObj) return activeCategoryObj.subCategories;
+    return CATEGORIES.flatMap((c) => c.subCategories);
+  }, [activeCategoryObj]);
+
   const handleCategoryTab = (catSlug) => {
     setSelectedCategory(catSlug);
+    setSelectedSubCategory('all');
     if (slug) {
       navigate(catSlug === 'all' ? '/shop' : `/categories/${catSlug}`);
     } else {
       const next = new URLSearchParams(searchParams);
+      next.delete('sub');
       if (catSlug === 'all') next.delete('category');
       else next.set('category', catSlug);
       setSearchParams(next);
     }
+  };
+
+  const handleSubCategorySelect = (sub) => {
+    setSelectedSubCategory(sub);
+    const next = new URLSearchParams(searchParams);
+    if (sub === 'all') next.delete('sub');
+    else next.set('sub', sub);
+    setSearchParams(next);
   };
 
   const toggleSize = (size) => {
@@ -71,6 +90,7 @@ function Shop({ onQuickAdd }) {
 
   const resetAllFilters = () => {
     setSelectedCategory('all');
+    setSelectedSubCategory('all');
     setSelectedSizes([]);
     setSelectedColors([]);
     setMinPrice('');
@@ -83,6 +103,7 @@ function Shop({ onQuickAdd }) {
 
   const activeFilterCount =
     (selectedCategory !== 'all' ? 1 : 0) +
+    (selectedSubCategory !== 'all' ? 1 : 0) +
     selectedSizes.length +
     selectedColors.length +
     (hasPriceFilter ? 1 : 0);
@@ -92,6 +113,14 @@ function Shop({ onQuickAdd }) {
       if (
         selectedCategory !== 'all' &&
         product.categorySlug !== selectedCategory
+      ) {
+        return false;
+      }
+
+      if (
+        selectedSubCategory !== 'all' &&
+        (!product.subCategories ||
+          !product.subCategories.includes(selectedSubCategory))
       ) {
         return false;
       }
@@ -134,7 +163,15 @@ function Shop({ onQuickAdd }) {
     }
 
     return list;
-  }, [selectedCategory, selectedSizes, selectedColors, minPrice, maxPrice, sortBy]);
+  }, [
+    selectedCategory,
+    selectedSubCategory,
+    selectedSizes,
+    selectedColors,
+    minPrice,
+    maxPrice,
+    sortBy,
+  ]);
 
   return (
     <main className="shop-page">
@@ -158,10 +195,6 @@ function Shop({ onQuickAdd }) {
           <h1 className="shop-title">
             {activeCategoryObj ? activeCategoryObj.name : 'Shop All'}
           </h1>
-
-          {activeCategoryObj && (
-            <p className="shop-description">{activeCategoryObj.description}</p>
-          )}
 
           <p className="shop-count">
             Showing {filteredProducts.length}{' '}
@@ -200,6 +233,35 @@ function Shop({ onQuickAdd }) {
           ))}
         </div>
       </div>
+
+      {/* Secondary Sub-Category Filter Pills (when a category is active) */}
+      {activeCategoryObj && (
+        <div className="sub-pills-bar">
+          <div className="container sub-pills-scroll">
+            <button
+              type="button"
+              className={`sub-pill ${
+                selectedSubCategory === 'all' ? 'is-active' : ''
+              }`}
+              onClick={() => handleSubCategorySelect('all')}
+            >
+              All {activeCategoryObj.name}
+            </button>
+            {activeCategoryObj.subCategories.map((sub) => (
+              <button
+                key={sub}
+                type="button"
+                className={`sub-pill ${
+                  selectedSubCategory === sub ? 'is-active' : ''
+                }`}
+                onClick={() => handleSubCategorySelect(sub)}
+              >
+                {sub}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Filter & Sort Toolbar */}
       <div className="shop-toolbar-wrap">
@@ -245,6 +307,16 @@ function Shop({ onQuickAdd }) {
               onClick={() => handleCategoryTab('all')}
             >
               <span>Category: {activeCategoryObj?.name || selectedCategory}</span>
+              <X size={12} />
+            </button>
+          )}
+          {selectedSubCategory !== 'all' && (
+            <button
+              type="button"
+              className="filter-chip"
+              onClick={() => handleSubCategorySelect('all')}
+            >
+              <span>Sub-Category: {selectedSubCategory}</span>
               <X size={12} />
             </button>
           )}
@@ -377,6 +449,34 @@ function Shop({ onQuickAdd }) {
                   onClick={() => handleCategoryTab(cat.slug)}
                 >
                   {cat.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Sub-Category */}
+          <div className="filter-group">
+            <h3 className="filter-group-title">Sub-Category</h3>
+            <div className="filter-options-list">
+              <button
+                type="button"
+                className={`filter-option-btn ${
+                  selectedSubCategory === 'all' ? 'is-selected' : ''
+                }`}
+                onClick={() => handleSubCategorySelect('all')}
+              >
+                All Sub-Categories
+              </button>
+              {availableSubCategories.map((sub) => (
+                <button
+                  key={sub}
+                  type="button"
+                  className={`filter-option-btn ${
+                    selectedSubCategory === sub ? 'is-selected' : ''
+                  }`}
+                  onClick={() => handleSubCategorySelect(sub)}
+                >
+                  {sub}
                 </button>
               ))}
             </div>

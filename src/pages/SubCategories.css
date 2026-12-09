@@ -1,0 +1,229 @@
+.subcats-page {
+  background-color: var(--bg-white);
+}
+
+.subcats-header {
+  padding: 52px 0 36px;
+  text-align: center;
+  background-color: var(--bg-alabaster);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.subcats-title {
+  font-family: var(--font-serif);
+  font-size: clamp(36px, 4.8vw, 52px);
+  font-weight: 400;
+  color: #261129;
+  line-height: 1.1;
+  margin-bottom: 14px;
+}
+
+.subcats-subcopy {
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--ink-charcoal);
+  max-width: 540px;
+  margin: 0 auto 28px;
+}
+
+.subcats-anchor-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.subcats-anchor-pill {
+  padding: 8px 18px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #261129;
+  background-color: #F9EFF4;
+  border: 1px solid var(--border-hairline);
+  transition: all 0.2s ease;
+}
+
+.subcats-anchor-pill:hover,
+.subcats-anchor-pill.is-active {
+  background-color: #261129;
+  border-color: #261129;
+  color: #FFFBFD;
+}
+
+/* Grouped Sections */
+.subcats-section {
+  padding: 64px 0;
+  border-bottom: 1px solid #EDD8E4;
+  scroll-margin-top: 76px;
+}
+
+.subcats-section:last-child {
+  border-bottom: none;
+  padding-bottom: 96px;
+}
+
+.subcats-section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.subcats-section-title {
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3.4vw, 38px);
+  font-weight: 400;
+  color: #261129;
+  line-height: 1.1;
+}
+
+.subcats-section-count {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-gray);
+}
+
+.subcats-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #261129;
+  border-bottom: 1px solid #261129;
+  padding-bottom: 4px;
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+}
+
+.subcats-view-all:hover {
+  opacity: 0.7;
+}
+
+/* Portrait Overlay Grid */
+.subcats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 22px;
+}
+
+.subcat-card {
+  display: block;
+}
+
+.subcat-media {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background-color: var(--bg-alabaster);
+  border: 1px solid var(--border-hairline);
+}
+
+.subcat-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.75s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.subcat-card:hover .subcat-image {
+  transform: scale(1.05);
+}
+
+.subcat-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 26px 22px;
+  background: linear-gradient(
+    to top,
+    rgba(31, 13, 34, 0.85) 0%,
+    rgba(38, 17, 41, 0.3) 48%,
+    transparent 100%
+  );
+  transition: background 0.35s ease;
+}
+
+.subcat-card:hover .subcat-overlay {
+  background: linear-gradient(
+    to top,
+    rgba(31, 13, 34, 0.92) 0%,
+    rgba(38, 17, 41, 0.38) 52%,
+    rgba(38, 17, 41, 0.08) 100%
+  );
+}
+
+.subcat-name {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 400;
+  color: #FFFFFF;
+  line-height: 1.15;
+  margin-bottom: 4px;
+}
+
+.subcat-parent-label {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #F6C8D7;
+}
+
+.subcat-hairline {
+  width: 26px;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.65);
+  margin: 12px 0 8px;
+  transition: width 0.35s ease;
+}
+
+.subcat-card:hover .subcat-hairline {
+  width: 44px;
+}
+
+.subcat-explore {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+@media (max-width: 1023px) {
+  .subcats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
+}
+
+@media (max-width: 767px) {
+  .subcats-section {
+    padding: 44px 0;
+  }
+
+  .subcats-section-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .subcats-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin: 0 -20px;
+  }
+
+  .subcat-media {
+    border-left: none;
+    border-right: none;
+  }
+}

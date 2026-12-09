@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useRef, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Search,
   Heart,
@@ -16,10 +16,29 @@ function Navbar({ bagCount = 0 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
+  const [expandedMobileCat, setExpandedMobileCat] = useState(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (searchOpen && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [searchOpen]);
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    setSearchOpen(false);
+    navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
+  };
 
   const closeMobile = () => {
     setMobileOpen(false);
     setMobileCategoriesOpen(false);
+    setExpandedMobileCat(null);
   };
 
   return (
@@ -63,20 +82,42 @@ function Navbar({ bagCount = 0 }) {
                 <ChevronDown size={13} strokeWidth={1.5} />
               </Link>
 
-              <div className={`nav-dropdown ${dropdownOpen ? 'is-open' : ''}`}>
-                <Link to="/categories" className="dropdown-item dropdown-all">
-                  All Categories
-                </Link>
-                {CATEGORIES.map((cat) => (
+              <div className={`nav-dropdown nav-mega-dropdown ${dropdownOpen ? 'is-open' : ''}`}>
+                <div className="mega-dropdown-header">
                   <Link
-                    key={cat.id}
-                    to={`/shop?category=${cat.slug}`}
-                    className="dropdown-item"
+                    to="/categories"
+                    className="mega-all-link"
                     onClick={() => setDropdownOpen(false)}
                   >
-                    {cat.name}
+                    Explore All Collections
                   </Link>
-                ))}
+                </div>
+                <div className="mega-dropdown-grid">
+                  {CATEGORIES.map((cat) => (
+                    <div key={cat.id} className="mega-col">
+                      <Link
+                        to={`/categories/${cat.slug}`}
+                        className="mega-col-title"
+                        onClick={() => setDropdownOpen(false)}
+                      >
+                        {cat.name}
+                      </Link>
+                      <ul className="mega-sub-list">
+                        {cat.subCategories.map((sub) => (
+                          <li key={sub}>
+                            <Link
+                              to={`/shop?category=${cat.slug}&sub=${encodeURIComponent(sub)}`}
+                              className="mega-sub-link"
+                              onClick={() => setDropdownOpen(false)}
+                            >
+                              {sub}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -93,9 +134,15 @@ function Navbar({ bagCount = 0 }) {
 
           {/* Right Utility Icons */}
           <div className="header-utilities">
-            <Link to="/search" className="utility-btn" aria-label="Search">
+            <button
+              type="button"
+              className="utility-btn"
+              aria-label="Toggle search"
+              aria-expanded={searchOpen}
+              onClick={() => setSearchOpen((prev) => !prev)}
+            >
               <Search size={18} strokeWidth={1.4} />
-            </Link>
+            </button>
             <Link to="/wishlist" className="utility-btn" aria-label="Wishlist">
               <Heart size={18} strokeWidth={1.4} />
             </Link>
@@ -122,6 +169,35 @@ function Navbar({ bagCount = 0 }) {
             </button>
           </div>
         </div>
+
+        {/* Sleek Drop-Down Search Bar */}
+        {searchOpen && (
+          <div className="header-search-bar">
+            <form className="container header-search-form" onSubmit={handleSearchSubmit}>
+              <Search size={16} strokeWidth={1.4} className="header-search-icon" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search dresses, heels, mini bags, body glue..."
+                className="header-search-input"
+                aria-label="Search products"
+              />
+              <button type="submit" className="header-search-submit">
+                Search
+              </button>
+              <button
+                type="button"
+                className="header-search-close"
+                aria-label="Close search"
+                onClick={() => setSearchOpen(false)}
+              >
+                <X size={16} strokeWidth={1.5} />
+              </button>
+            </form>
+          </div>
+        )}
       </header>
 
       {/* Slide-out Mobile Drawer */}
@@ -173,21 +249,54 @@ function Navbar({ bagCount = 0 }) {
               <div className="mobile-subnav">
                 <Link
                   to="/categories"
-                  className="mobile-subnav-link"
+                  className="mobile-subnav-link mobile-subnav-all"
                   onClick={closeMobile}
                 >
                   All Categories
                 </Link>
-                {CATEGORIES.map((cat) => (
-                  <Link
-                    key={cat.id}
-                    to={`/shop?category=${cat.slug}`}
-                    className="mobile-subnav-link"
-                    onClick={closeMobile}
-                  >
-                    {cat.name}
-                  </Link>
-                ))}
+                {CATEGORIES.map((cat) => {
+                  const isExpanded = expandedMobileCat === cat.id;
+                  return (
+                    <div key={cat.id} className="mobile-cat-accordion">
+                      <button
+                        type="button"
+                        className="mobile-cat-trigger"
+                        onClick={() =>
+                          setExpandedMobileCat(isExpanded ? null : cat.id)
+                        }
+                        aria-expanded={isExpanded}
+                      >
+                        <span>{cat.name}</span>
+                        <ChevronDown
+                          size={13}
+                          strokeWidth={1.5}
+                          className={isExpanded ? 'rotate-180' : ''}
+                        />
+                      </button>
+                      {isExpanded && (
+                        <div className="mobile-cat-subs">
+                          <Link
+                            to={`/categories/${cat.slug}`}
+                            className="mobile-cat-sub-link mobile-cat-view-all"
+                            onClick={closeMobile}
+                          >
+                            View All {cat.name}
+                          </Link>
+                          {cat.subCategories.map((sub) => (
+                            <Link
+                              key={sub}
+                              to={`/shop?category=${cat.slug}&sub=${encodeURIComponent(sub)}`}
+                              className="mobile-cat-sub-link"
+                              onClick={closeMobile}
+                            >
+                              {sub}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

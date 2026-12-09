@@ -2,39 +2,26 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 import { formatNaira } from '../data/products';
+import { useStore } from '../context/StoreContext';
 import './ProductCard.css';
 
-const WISHLIST_KEY = 'jal_wishlist';
-
-function getStoredWishlist() {
-  try {
-    const raw = localStorage.getItem(WISHLIST_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
 function ProductCard({ product, onQuickAdd }) {
-  const [wishlisted, setWishlisted] = useState(() =>
-    getStoredWishlist().includes(product.id)
-  );
+  const { isWishlisted, toggleWishlist, addToCart } = useStore();
+  const wishlisted = isWishlisted(product.id);
   const [selectedColor, setSelectedColor] = useState(
     product.colors?.[0]?.name || null
   );
 
-  const toggleWishlist = () => {
-    const current = getStoredWishlist();
-    const exists = current.includes(product.id);
-    const updated = exists
-      ? current.filter((id) => id !== product.id)
-      : [...current, product.id];
-    try {
-      localStorage.setItem(WISHLIST_KEY, JSON.stringify(updated));
-    } catch {
-      // ignore storage quota errors
+  const handleQuickAdd = (options = {}) => {
+    if (onQuickAdd) {
+      onQuickAdd(product, options);
+    } else {
+      addToCart(product, {
+        quantity: 1,
+        selectedColor: options.color ?? selectedColor,
+        selectedSize: options.size ?? null,
+      });
     }
-    setWishlisted(!exists);
   };
 
   const hasSizes = Array.isArray(product.sizes) && product.sizes.length > 0;
@@ -56,7 +43,7 @@ function ProductCard({ product, onQuickAdd }) {
           type="button"
           className={`wishlist-btn ${wishlisted ? 'is-active' : ''}`}
           aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-          onClick={toggleWishlist}
+          onClick={() => toggleWishlist(product.id)}
         >
           <Heart
             size={16}
@@ -74,7 +61,7 @@ function ProductCard({ product, onQuickAdd }) {
                   key={size}
                   type="button"
                   className="quick-size-btn"
-                  onClick={() => onQuickAdd?.(product, { size, color: selectedColor })}
+                  onClick={() => handleQuickAdd({ size, color: selectedColor })}
                   title={`Quick Add size ${size}`}
                 >
                   {size}
@@ -90,7 +77,7 @@ function ProductCard({ product, onQuickAdd }) {
             <button
               type="button"
               className="quick-add-btn"
-              onClick={() => onQuickAdd?.(product, { color: selectedColor })}
+              onClick={() => handleQuickAdd({ color: selectedColor })}
             >
               Quick Add
             </button>

@@ -3,7 +3,7 @@ import './CategoryCard.css';
 
 function CategoryCard({ category }) {
   return (
-    <Link to={`/shop?category=${category.slug}`} className="category-card">
+    <Link to={`/categories/${category.slug}`} className="category-card">
       <div className="category-media">
         <img
           src={category.image}

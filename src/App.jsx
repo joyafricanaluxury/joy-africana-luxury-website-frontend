@@ -1,15 +1,16 @@
-import { useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { StoreProvider, useStore } from './context/StoreContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
 import Home from './pages/Home';
 import Categories from './pages/Categories';
+import CategoryDetail from './pages/CategoryDetail';
 import Shop from './pages/Shop';
+import ProductDetail from './pages/ProductDetail';
+import Search from './pages/Search';
 
 const ROUTE_PLACEHOLDERS = [
-  '/product/:id',
-  '/search',
   '/bag',
   '/checkout',
   '/login',
@@ -41,35 +42,42 @@ function PlaceholderPage({ title }) {
   );
 }
 
-function App() {
-  const [bagCount, setBagCount] = useState(0);
-
-  const handleQuickAdd = () => {
-    setBagCount((prev) => prev + 1);
-  };
+function AppShell() {
+  const { cartCount } = useStore();
 
   return (
-    <BrowserRouter>
+    <>
       <ScrollToTop />
-      <Navbar bagCount={bagCount} />
+      <Navbar bagCount={cartCount} />
       <Routes>
-        <Route path="/" element={<Home onQuickAdd={handleQuickAdd} />} />
+        <Route path="/" element={<Home />} />
         <Route path="/categories" element={<Categories />} />
-        <Route
-          path="/categories/:slug"
-          element={<Shop onQuickAdd={handleQuickAdd} />}
-        />
-        <Route path="/shop" element={<Shop onQuickAdd={handleQuickAdd} />} />
+        <Route path="/categories/:slug" element={<CategoryDetail />} />
+        <Route path="/shop" element={<Shop />} />
+        <Route path="/product/:slug" element={<ProductDetail />} />
+        <Route path="/search" element={<Search />} />
         {ROUTE_PLACEHOLDERS.map((path) => (
           <Route
             key={path}
             path={path}
-            element={<PlaceholderPage title={path.replace('/', '').replace('-', ' ')} />}
+            element={
+              <PlaceholderPage title={path.replace('/', '').replace('-', ' ')} />
+            }
           />
         ))}
       </Routes>
       <Footer />
-    </BrowserRouter>
+    </>
+  );
+}
+
+function App() {
+  return (
+    <StoreProvider>
+      <BrowserRouter>
+        <AppShell />
+      </BrowserRouter>
+    </StoreProvider>
   );
 }
 
