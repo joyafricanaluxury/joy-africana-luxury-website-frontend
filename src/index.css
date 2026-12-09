@@ -1,0 +1,148 @@
+:root {
+  /* Pink & Purple Luxury Boutique Palette */
+  --bg-white: #FFFBFD;
+  --bg-alabaster: #F9EFF4;
+  --ink-black: #261129;
+  --ink-charcoal: #634D66;
+  --ink-gray: #98829B;
+  --border-hairline: #EDD8E4;
+  --btn-hover-plum: #3D1B42;
+  --accent-rose: #D47A98;
+  --accent-orchid: #8E5EA2;
+  --bg-blush-wash: #F3E4EE;
+
+  /* Typography */
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Spacing & Layout */
+  --container-max: 1360px;
+  --section-py: 96px;
+  --transition-smooth: 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-black);
+  background-color: var(--bg-white);
+  overflow-x: hidden;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+/* Typography Helpers */
+.font-serif {
+  font-family: var(--font-serif);
+}
+
+.label-uppercase {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 0 20px;
+  }
+  :root {
+    --section-py: 64px;
+  }
+}
+
+/* Reusable Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 32px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: all var(--transition-smooth);
+  border: 1px solid var(--ink-black);
+}
+
+.btn-primary {
+  background-color: var(--ink-black);
+  color: var(--bg-white);
+}
+
+.btn-primary:hover {
+  background-color: var(--btn-hover-plum);
+  border-color: var(--btn-hover-plum);
+}
+
+.btn-outline {
+  background-color: transparent;
+  color: var(--ink-black);
+  border: 1px solid var(--border-hairline);
+}
+
+.btn-outline:hover {
+  border-color: var(--ink-black);
+  background-color: var(--bg-blush-wash);
+}
+
+/* Section Header */
+.section-header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.section-header .label-uppercase {
+  color: var(--ink-gray);
+  margin-bottom: 10px;
+  display: block;
+}
+
+.section-header h2 {
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--ink-black);
+}

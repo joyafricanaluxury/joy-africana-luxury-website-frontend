@@ -1,0 +1,233 @@
+.product-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.product-media {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background-color: var(--bg-alabaster);
+  border: 1px solid var(--border-hairline);
+}
+
+.product-image-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.product-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.product-card:hover .product-image {
+  transform: scale(1.04);
+}
+
+.wishlist-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.92);
+  color: var(--ink-black);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+  z-index: 2;
+}
+
+.wishlist-btn:hover {
+  transform: scale(1.06);
+  background-color: var(--bg-white);
+}
+
+/* Hover Actions (No Sizes) */
+.product-hover-actions {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.product-card:hover .product-hover-actions {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.quick-add-btn,
+.view-item-btn {
+  padding: 10px 8px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+  transition: all 0.25s ease;
+}
+
+.quick-add-btn {
+  background-color: var(--ink-black);
+  color: var(--bg-white);
+}
+
+.quick-add-btn:hover {
+  background-color: var(--btn-hover-plum);
+}
+
+.view-item-btn {
+  background-color: rgba(255, 255, 255, 0.95);
+  color: var(--ink-black);
+  border: 1px solid var(--border-hairline);
+}
+
+.view-item-btn:hover {
+  border-color: var(--ink-black);
+}
+
+/* Hover Quick-Size Picker Strip */
+.product-hover-sizes {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  background-color: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--border-hairline);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.product-card:hover .product-hover-sizes {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.quick-size-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.quick-size-btn {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--ink-black);
+  border: 1px solid transparent;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.quick-size-btn:hover {
+  background-color: var(--ink-black);
+  color: var(--bg-white);
+}
+
+.view-item-link {
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-charcoal);
+  padding-top: 4px;
+  border-top: 1px solid var(--border-hairline);
+  transition: color 0.2s ease;
+}
+
+.view-item-link:hover {
+  color: var(--ink-black);
+}
+
+/* Product Info */
+.product-info {
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 4px;
+}
+
+.product-category {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-gray);
+}
+
+.product-name {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--ink-black);
+}
+
+.product-price {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-charcoal);
+  margin-top: 2px;
+}
+
+/* Color Swatches (reserved height keeps grid rows aligned) */
+.product-swatches {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 24px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.swatch-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(10, 10, 10, 0.18);
+  padding: 0;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.swatch-dot:hover,
+.swatch-dot.is-active {
+  box-shadow: 0 0 0 2px #FFFBFD, 0 0 0 3px #261129;
+  transform: scale(1.05);
+}
+
+@media (max-width: 768px) {
+  .product-hover-actions,
+  .product-hover-sizes {
+    opacity: 1;
+    transform: translateY(0);
+    position: static;
+    margin-top: 10px;
+  }
+
+  .product-media {
+    overflow: hidden;
+  }
+}

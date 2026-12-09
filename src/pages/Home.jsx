@@ -1,0 +1,344 @@
+import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
+import CategoryCard from '../components/CategoryCard';
+import ProductCard from '../components/ProductCard';
+import { CATEGORIES, PRODUCTS } from '../data/products';
+import './Home.css';
+
+function Home({ onQuickAdd }) {
+  const [email, setEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
+
+  const CLONE_COUNT = 3;
+  const totalCategories = CATEGORIES.length;
+  const extendedSlides = [
+    ...CATEGORIES.slice(-CLONE_COUNT),
+    ...CATEGORIES,
+    ...CATEGORIES.slice(0, CLONE_COUNT),
+  ];
+
+  const [trackIndex, setTrackIndex] = useState(CLONE_COUNT);
+  const [isTransitioning, setIsTransitioning] = useState(true);
+  const [isAutoPaused, setIsAutoPaused] = useState(false);
+  const [slidesPerView, setSlidesPerView] = useState(() => {
+    if (typeof window === 'undefined') return 3;
+    if (window.innerWidth < 768) return 1;
+    if (window.innerWidth < 1024) return 2;
+    return 3;
+  });
+  const touchStartX = useRef(null);
+
+  const newArrivals = PRODUCTS.slice(0, 8);
+  const completeTheLook = PRODUCTS.filter((item) => item.isBestSeller).slice(0, 4);
+
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 768) setSlidesPerView(1);
+      else if (window.innerWidth < 1024) setSlidesPerView(2);
+      else setSlidesPerView(3);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const stepSlide = (delta) => {
+    setIsTransitioning(true);
+    setTrackIndex((prev) => {
+      const next = prev + delta;
+      if (next > CLONE_COUNT + totalCategories) return CLONE_COUNT + 1;
+      if (next < 0) return CLONE_COUNT + totalCategories - 1;
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (isAutoPaused) return;
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      setIsTransitioning(true);
+      setTrackIndex((prev) =>
+        prev >= CLONE_COUNT + totalCategories ? CLONE_COUNT + 1 : prev + 1
+      );
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [isAutoPaused, totalCategories]);
+
+  // Fallback reset if transitionend is skipped (e.g. tab switch or rapid clicks)
+  useEffect(() => {
+    if (
+      trackIndex >= CLONE_COUNT + totalCategories ||
+      trackIndex < CLONE_COUNT
+    ) {
+      const fallback = setTimeout(() => {
+        setIsTransitioning(false);
+        setTrackIndex((prev) => {
+          if (prev >= CLONE_COUNT + totalCategories) {
+            return prev - totalCategories;
+          }
+          if (prev < CLONE_COUNT) {
+            return prev + totalCategories;
+          }
+          return prev;
+        });
+      }, 600);
+      return () => clearTimeout(fallback);
+    }
+  }, [trackIndex, totalCategories]);
+
+  const handleTransitionEnd = () => {
+    if (trackIndex >= CLONE_COUNT + totalCategories) {
+      setIsTransitioning(false);
+      setTrackIndex((prev) => prev - totalCategories);
+    } else if (trackIndex < CLONE_COUNT) {
+      setIsTransitioning(false);
+      setTrackIndex((prev) => prev + totalCategories);
+    }
+  };
+
+  const handleTouchStart = (e) => {
+    setIsAutoPaused(true);
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const diff = touchStartX.current - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 40) {
+      stepSlide(diff > 0 ? 1 : -1);
+    }
+    touchStartX.current = null;
+  };
+
+  const realIndex =
+    (((trackIndex - CLONE_COUNT) % totalCategories) + totalCategories) %
+    totalCategories;
+
+  const handleSubscribe = (e) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setSubscribed(true);
+    setEmail('');
+  };
+
+  return (
+    <main className="home-page">
+      {/* 3. Hero Section */}
+      <section className="hero-section">
+        <div className="container hero-grid">
+          <div className="hero-content">
+            <span className="label-uppercase hero-eyebrow">
+              Joy Africana Luxury
+            </span>
+            <h1 className="hero-title">Effortless Luxury, Styled for You</h1>
+            <p className="hero-subtitle">
+              A curated house of feminine silhouettes, sculpted footwear, structured
+              handbags, fine jewelry, and couture styling essentials designed for
+              timeless poise.
+            </p>
+            <div className="hero-actions">
+              <Link to="/shop" className="btn btn-primary">
+                Shop New Arrivals
+              </Link>
+              <Link to="/categories" className="btn btn-outline">
+                Explore Categories
+              </Link>
+            </div>
+          </div>
+
+          <div className="hero-visual">
+            <div className="hero-image-frame">
+              <img
+                src="https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1000&q=85"
+                alt="Joy Africana Luxury Editorial"
+                className="hero-image"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Shop by Category */}
+      <section className="section-block">
+        <div className="container">
+          <div className="section-header">
+            <span className="label-uppercase">Curated Departments</span>
+            <h2>Shop by Category</h2>
+          </div>
+
+          {/* Seamless Infinite Category Slideshow (All Viewports) */}
+          <div
+            className="categories-slideshow"
+            onMouseEnter={() => setIsAutoPaused(true)}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+          >
+            <div className="slideshow-viewport">
+              <div
+                className="slideshow-track"
+                style={{
+                  transform: `translateX(-${(trackIndex * 100) / slidesPerView}%)`,
+                  transition: isTransitioning
+                    ? 'transform 0.55s cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+                    : 'none',
+                }}
+                onTransitionEnd={handleTransitionEnd}
+              >
+                {extendedSlides.map((category, idx) => (
+                  <div key={`${category.id}-${idx}`} className="slideshow-slide">
+                    <CategoryCard category={category} />
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                className="slideshow-arrow slideshow-prev"
+                aria-label="Previous category"
+                onClick={() => {
+                  setIsAutoPaused(true);
+                  stepSlide(-1);
+                }}
+              >
+                <ChevronLeft size={18} strokeWidth={1.4} />
+              </button>
+              <button
+                type="button"
+                className="slideshow-arrow slideshow-next"
+                aria-label="Next category"
+                onClick={() => {
+                  setIsAutoPaused(true);
+                  stepSlide(1);
+                }}
+              >
+                <ChevronRight size={18} strokeWidth={1.4} />
+              </button>
+            </div>
+
+            <div className="slideshow-indicator">
+              <span className="slideshow-counter">
+                {String(realIndex + 1).padStart(2, '0')} /{' '}
+                {String(totalCategories).padStart(2, '0')}
+              </span>
+              <div className="slideshow-progress-track">
+                <div
+                  className="slideshow-progress-fill"
+                  style={{
+                    width: `${((realIndex + 1) / totalCategories) * 100}%`,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. New Arrivals Grid */}
+      <section className="section-block section-alabaster">
+        <div className="container">
+          <div className="section-header">
+            <span className="label-uppercase">Just Landed</span>
+            <h2>New Arrivals</h2>
+          </div>
+
+          <div className="products-grid">
+            {newArrivals.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onQuickAdd={onQuickAdd}
+              />
+            ))}
+          </div>
+
+          <div className="section-cta-wrap">
+            <Link to="/shop" className="btn btn-outline">
+              View All Products
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. The Signature Edit (Full-Width Editorial Campaign Banner) */}
+      <section className="campaign-banner">
+        <img
+          src="https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=1800&q=85"
+          alt="Dressed to Turn Heads — Joy Africana Luxury"
+          className="campaign-banner-img"
+          loading="lazy"
+        />
+        <div className="campaign-banner-scrim" aria-hidden="true" />
+        <div className="container campaign-banner-content">
+          <div className="campaign-banner-text">
+            <h2 className="campaign-banner-title">Dressed to Turn Heads</h2>
+            <p className="campaign-banner-subcopy">
+              Find everything from statement silhouettes to the little luxuries
+              and finishing touches made for your wardrobe.
+            </p>
+            <Link to="/shop" className="campaign-banner-link">
+              SHOP THE EDIT
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Complete the Look / Best Sellers */}
+      <section className="section-block section-alabaster">
+        <div className="container">
+          <div className="section-header">
+            <span className="label-uppercase">Curated Pairing</span>
+            <h2>Complete the Look</h2>
+          </div>
+
+          <div className="products-grid">
+            {completeTheLook.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onQuickAdd={onQuickAdd}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 9. VIP Inner Circle (Newsletter) */}
+      <section className="newsletter-section">
+        <div className="container newsletter-inner">
+          <span className="label-uppercase">VIP Inner Circle</span>
+          <h2 className="newsletter-title">First Access to New Drops</h2>
+          <p className="newsletter-copy">
+            Join the Joy Africana Luxury list for private collection previews,
+            restock alerts, and styling notes.
+          </p>
+
+          {subscribed ? (
+            <p className="newsletter-success">
+              Welcome to the Inner Circle. You&apos;re on the list.
+            </p>
+          ) : (
+            <form className="newsletter-form" onSubmit={handleSubscribe}>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter your email address"
+                aria-label="Email address"
+                className="newsletter-input"
+              />
+              <button type="submit" className="btn btn-primary">
+                Subscribe
+              </button>
+            </form>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}
+
+export default Home;

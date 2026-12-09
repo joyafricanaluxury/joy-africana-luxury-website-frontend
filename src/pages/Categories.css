@@ -1,0 +1,183 @@
+.categories-page {
+  background-color: var(--bg-white);
+}
+
+.categories-header {
+  padding: 56px 0 48px;
+  text-align: center;
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-alabaster);
+}
+
+.breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-gray);
+  margin-bottom: 16px;
+}
+
+.breadcrumb a:hover {
+  color: var(--ink-black);
+}
+
+.categories-title {
+  font-family: var(--font-serif);
+  font-size: clamp(38px, 5vw, 54px);
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--ink-black);
+  margin-bottom: 14px;
+}
+
+.categories-subcopy {
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--ink-charcoal);
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.categories-showcase {
+  padding: 64px 0 96px;
+}
+
+/* 3+2 Asymmetric Luxury Editorial Grid on Desktop */
+.collections-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 24px;
+}
+
+.collection-card {
+  display: block;
+  grid-column: span 2;
+}
+
+.collection-card:nth-child(4),
+.collection-card:nth-child(5) {
+  grid-column: span 3;
+}
+
+.collection-media {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background-color: var(--bg-alabaster);
+  border: 1px solid var(--border-hairline);
+}
+
+.collection-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.75s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.collection-card:hover .collection-image {
+  transform: scale(1.05);
+}
+
+.collection-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 32px 28px;
+  background: linear-gradient(
+    to top,
+    rgba(31, 13, 34, 0.82) 0%,
+    rgba(38, 17, 41, 0.28) 48%,
+    rgba(38, 17, 41, 0.04) 100%
+  );
+  transition: background 0.35s ease;
+}
+
+.collection-card:hover .collection-overlay {
+  background: linear-gradient(
+    to top,
+    rgba(31, 13, 34, 0.88) 0%,
+    rgba(38, 17, 41, 0.36) 52%,
+    rgba(38, 17, 41, 0.08) 100%
+  );
+}
+
+.collection-count {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.8);
+  margin-bottom: 8px;
+}
+
+.collection-name {
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 400;
+  color: #FFFFFF;
+  line-height: 1.12;
+  margin-bottom: 8px;
+}
+
+.collection-desc {
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.86);
+  max-width: 360px;
+  margin-bottom: 18px;
+}
+
+.collection-cta {
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  border-bottom: 1px solid #FFFFFF;
+  padding-bottom: 4px;
+  transition: opacity var(--transition-smooth);
+}
+
+.collection-card:hover .collection-cta {
+  opacity: 0.75;
+}
+
+@media (max-width: 1023px) {
+  .collections-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+
+  .collection-card,
+  .collection-card:nth-child(4),
+  .collection-card:nth-child(5) {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 767px) {
+  .categories-header {
+    padding: 40px 0 36px;
+  }
+
+  .categories-showcase {
+    padding: 40px 0 64px;
+  }
+
+  .collections-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin: 0 -20px;
+  }
+
+  .collection-media {
+    border-left: none;
+    border-right: none;
+  }
+}

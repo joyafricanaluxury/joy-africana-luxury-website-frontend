@@ -1,0 +1,67 @@
+import { Link } from 'react-router-dom';
+import { CATEGORIES, PRODUCTS } from '../data/products';
+import './Categories.css';
+
+function Categories() {
+  return (
+    <main className="categories-page">
+      {/* Minimalist Editorial Header */}
+      <header className="categories-header">
+        <div className="container">
+          <nav className="breadcrumb" aria-label="Breadcrumb">
+            <Link to="/">Home</Link>
+            <span aria-hidden="true">/</span>
+            <span>Categories</span>
+          </nav>
+
+          <h1 className="categories-title">The Collections</h1>
+          <p className="categories-subcopy">
+            Five curated pillars of feminine luxury—from fluid eveningwear and
+            architectural heels to structured leather, luminous jewelry, and
+            invisible-hold styling essentials.
+          </p>
+        </div>
+      </header>
+
+      {/* Portrait Category Showcase Grid */}
+      <section className="categories-showcase">
+        <div className="container">
+          <div className="collections-grid">
+            {CATEGORIES.map((category) => {
+              const pieceCount = PRODUCTS.filter(
+                (p) => p.categorySlug === category.slug
+              ).length;
+
+              return (
+                <Link
+                  key={category.id}
+                  to={`/categories/${category.slug}`}
+                  className="collection-card"
+                >
+                  <div className="collection-media">
+                    <img
+                      src={category.image}
+                      alt={category.name}
+                      className="collection-image"
+                      loading="lazy"
+                    />
+                    <div className="collection-overlay">
+                      <span className="collection-count">
+                        {pieceCount} {pieceCount === 1 ? 'PIECE' : 'PIECES'}
+                      </span>
+                      <h2 className="collection-name">{category.name}</h2>
+                      <p className="collection-desc">{category.description}</p>
+                      <span className="collection-cta">Explore Collection</span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+export default Categories;
