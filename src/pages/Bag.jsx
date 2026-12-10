@@ -27,16 +27,23 @@ function Bag() {
       <div className="container bag-body">
         {cart.length === 0 ? (
           <div className="bag-empty-state">
-            <ShoppingBag size={32} strokeWidth={1.2} className="bag-empty-icon" />
-            <h2 className="bag-empty-title">
-              Your shopping bag is currently empty
-            </h2>
+            <ShoppingBag size={32} strokeWidth={1.4} className="bag-empty-icon" />
+            <h2 className="bag-empty-title">Oh, Queen!</h2>
+            <p
+              style={{
+                fontSize: '18px',
+                color: '#261129',
+                marginBottom: '10px',
+              }}
+            >
+              Your luxury edit awaits.
+            </p>
             <p className="bag-empty-copy">
-              Discover our curated ready-to-wear, heels, handbags, jewelry, and
-              couture styling essentials.
+              Your bag is feeling a little lonely. Discover beautiful pieces made
+              to elevate your style.
             </p>
             <Link to="/shop" className="btn btn-primary">
-              Explore the Collection
+              DISCOVER YOUR NEXT LOVE
             </Link>
           </div>
         ) : (
