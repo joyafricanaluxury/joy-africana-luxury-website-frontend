@@ -17,11 +17,11 @@ import Register from './pages/Register';
 import Wishlist from './pages/Wishlist';
 import Orders from './pages/Orders';
 import OrderDetail from './pages/OrderDetail';
+import Contact from './pages/Contact';
+import Faqs from './pages/Faqs';
 
 const ROUTE_PLACEHOLDERS = [
   '/about',
-  '/contact',
-  '/faqs',
   '/shipping-policy',
   '/returns-policy',
   '/privacy-policy',
@@ -66,6 +66,8 @@ function AppShell() {
         <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/orders/:orderNumber" element={<OrderDetail />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/faqs" element={<Faqs />} />
         {ROUTE_PLACEHOLDERS.map((path) => (
           <Route
             key={path}

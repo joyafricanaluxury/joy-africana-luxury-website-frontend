@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Mail } from 'lucide-react';
 import './Footer.css';
 
 function Footer() {
@@ -21,10 +20,10 @@ function Footer() {
           </p>
           <div className="footer-socials">
             <a
-              href="https://instagram.com"
+              href="https://instagram.com/shopjoyafricana"
               target="_blank"
               rel="noreferrer"
-              aria-label="Instagram"
+              aria-label="Instagram @shopjoyafricana"
               className="social-icon"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
@@ -34,19 +33,27 @@ function Footer() {
               </svg>
             </a>
             <a
-              href="https://facebook.com"
+              href="https://tiktok.com/@joyafricanaluxury"
               target="_blank"
               rel="noreferrer"
-              aria-label="Facebook"
+              aria-label="TikTok @joyafricanaluxury"
               className="social-icon"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
               </svg>
             </a>
-            <Link to="/contact" aria-label="Email Us" className="social-icon">
-              <Mail size={17} strokeWidth={1.4} />
-            </Link>
+            <a
+              href="https://wa.me/2348119038735"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="WhatsApp Concierge"
+              className="social-icon"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+              </svg>
+            </a>
           </div>
         </div>
 
