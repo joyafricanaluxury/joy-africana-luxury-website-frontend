@@ -9,10 +9,11 @@ import CategoryDetail from './pages/CategoryDetail';
 import Shop from './pages/Shop';
 import ProductDetail from './pages/ProductDetail';
 import Search from './pages/Search';
+import Bag from './pages/Bag';
+import Checkout from './pages/Checkout';
+import OrderConfirmation from './pages/OrderConfirmation';
 
 const ROUTE_PLACEHOLDERS = [
-  '/bag',
-  '/checkout',
   '/login',
   '/register',
   '/wishlist',
@@ -56,6 +57,9 @@ function AppShell() {
         <Route path="/shop" element={<Shop />} />
         <Route path="/product/:slug" element={<ProductDetail />} />
         <Route path="/search" element={<Search />} />
+        <Route path="/bag" element={<Bag />} />
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/order-confirmation" element={<OrderConfirmation />} />
         {ROUTE_PLACEHOLDERS.map((path) => (
           <Route
             key={path}

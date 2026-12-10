@@ -46,7 +46,7 @@ function Navbar({ bagCount = 0 }) {
       {/* 1. Top Announcement Bar */}
       <div className="announcement-bar">
         <p className="announcement-text">
-          NEW COLLECTION LIVE — COMPLIMENTARY DELIVERY ON QUALIFYING ORDERS
+          NEW COLLECTION LIVE &mdash; EFFORTLESS LUXURY DELIVERED ACROSS ABUJA
         </p>
       </div>
 

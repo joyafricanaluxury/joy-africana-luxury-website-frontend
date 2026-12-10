@@ -1,0 +1,179 @@
+.confirm-page {
+  background-color: var(--bg-white);
+  padding: 56px 0 96px;
+}
+
+.confirm-container {
+  max-width: 820px;
+}
+
+.confirm-empty {
+  text-align: center;
+  padding: 64px 20px;
+}
+
+.confirm-hero-card {
+  text-align: center;
+  padding: 44px 28px;
+  background-color: #F9EFF4;
+  border: 1px solid #EDD8E4;
+  margin-bottom: 32px;
+}
+
+.confirm-check-badge {
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  background-color: #261129;
+  color: #FFFBFD;
+  border: 2px solid #D47A98;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.confirm-order-badge {
+  display: inline-block;
+  padding: 5px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  background-color: #FFFBFD;
+  color: #261129;
+  border: 1px solid #EDD8E4;
+  margin-bottom: 14px;
+}
+
+.confirm-title {
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 4.4vw, 46px);
+  font-weight: 400;
+  color: #261129;
+  line-height: 1.12;
+  margin-bottom: 10px;
+}
+
+.confirm-subcopy {
+  font-size: 14px;
+  color: var(--ink-charcoal);
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.confirm-receipt {
+  border: 1px solid var(--border-hairline);
+  padding: 32px;
+  background-color: var(--bg-white);
+}
+
+.confirm-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.confirm-meta-box h3 {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-gray);
+  margin-bottom: 8px;
+}
+
+.confirm-meta-box p {
+  font-size: 13px;
+  color: var(--ink-black);
+  line-height: 1.55;
+}
+
+.confirm-note {
+  color: var(--ink-charcoal);
+  margin-top: 4px;
+}
+
+.confirm-items {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.confirm-items-heading {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 400;
+  color: #261129;
+}
+
+.confirm-item-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.confirm-item-thumb {
+  width: 56px;
+  aspect-ratio: 3 / 4;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+}
+
+.confirm-item-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.confirm-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.confirm-item-name {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  color: var(--ink-black);
+}
+
+.confirm-item-meta {
+  font-size: 12px;
+  color: var(--ink-charcoal);
+}
+
+.confirm-item-price {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-black);
+}
+
+.confirm-totals {
+  padding: 20px 0 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
+@media (max-width: 767px) {
+  .confirm-receipt {
+    padding: 20px;
+  }
+
+  .confirm-meta-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}

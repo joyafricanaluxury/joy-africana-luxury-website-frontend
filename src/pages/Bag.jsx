@@ -1,0 +1,172 @@
+import { Link } from 'react-router-dom';
+import { Minus, Plus, Trash2, ShoppingBag } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
+import { formatNaira } from '../data/products';
+import './Bag.css';
+
+function Bag() {
+  const { cart, cartCount, subtotal, updateQuantity, removeFromCart } =
+    useStore();
+
+  return (
+    <main className="bag-page">
+      <header className="bag-header">
+        <div className="container">
+          <nav className="breadcrumb" aria-label="Breadcrumb">
+            <Link to="/">Home</Link>
+            <span aria-hidden="true">/</span>
+            <span>Shopping Bag</span>
+          </nav>
+          <h1 className="bag-title">Your Shopping Bag</h1>
+          <p className="bag-count">
+            {cartCount} {cartCount === 1 ? 'piece' : 'pieces'}
+          </p>
+        </div>
+      </header>
+
+      <div className="container bag-body">
+        {cart.length === 0 ? (
+          <div className="bag-empty-state">
+            <ShoppingBag size={32} strokeWidth={1.2} className="bag-empty-icon" />
+            <h2 className="bag-empty-title">
+              Your shopping bag is currently empty
+            </h2>
+            <p className="bag-empty-copy">
+              Discover our curated ready-to-wear, heels, handbags, jewelry, and
+              couture styling essentials.
+            </p>
+            <Link to="/shop" className="btn btn-primary">
+              Explore the Collection
+            </Link>
+          </div>
+        ) : (
+          <div className="bag-layout">
+            {/* Left Column: Bag Items List */}
+            <div className="bag-items-col">
+              <div className="bag-items-list">
+                {cart.map((item, idx) => (
+                  <article
+                    key={`${item.id}-${item.selectedColor || ''}-${
+                      item.selectedSize || ''
+                    }`}
+                    className="bag-item-row"
+                  >
+                    <Link
+                      to={`/product/${item.slug || item.id}`}
+                      className="bag-item-thumb"
+                    >
+                      <img src={item.image} alt={item.name} />
+                    </Link>
+
+                    <div className="bag-item-details">
+                      <div className="bag-item-top">
+                        <div className="bag-item-info">
+                          <span className="bag-item-cat">{item.category}</span>
+                          <Link
+                            to={`/product/${item.slug || item.id}`}
+                            className="bag-item-name"
+                          >
+                            {item.name}
+                          </Link>
+                          {(item.selectedColor || item.selectedSize) && (
+                            <p className="bag-item-variants">
+                              {item.selectedColor && (
+                                <span>Color: {item.selectedColor}</span>
+                              )}
+                              {item.selectedColor && item.selectedSize && (
+                                <span> &middot; </span>
+                              )}
+                              {item.selectedSize && (
+                                <span>Size: {item.selectedSize}</span>
+                              )}
+                            </p>
+                          )}
+                          <p className="bag-item-unit-price">
+                            {formatNaira(item.price)}
+                          </p>
+                        </div>
+
+                        <p className="bag-item-subtotal">
+                          {formatNaira(item.price * item.quantity)}
+                        </p>
+                      </div>
+
+                      <div className="bag-item-bottom">
+                        <div className="bag-qty-stepper">
+                          <button
+                            type="button"
+                            aria-label="Decrease quantity"
+                            onClick={() => updateQuantity(idx, -1)}
+                          >
+                            <Minus size={13} strokeWidth={1.5} />
+                          </button>
+                          <span>{item.quantity}</span>
+                          <button
+                            type="button"
+                            aria-label="Increase quantity"
+                            onClick={() => updateQuantity(idx, 1)}
+                          >
+                            <Plus size={13} strokeWidth={1.5} />
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="bag-remove-btn"
+                          onClick={() => removeFromCart(idx)}
+                        >
+                          <Trash2 size={13} strokeWidth={1.5} />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+
+            {/* Right Column: Order Summary Card */}
+            <aside className="bag-summary-col">
+              <div className="bag-summary-card">
+                <h2 className="bag-summary-title">Order Summary</h2>
+
+                <div className="summary-lines">
+                  <div className="summary-line">
+                    <span>Subtotal</span>
+                    <span>{formatNaira(subtotal)}</span>
+                  </div>
+                  <div className="summary-line summary-total">
+                    <span>Total</span>
+                    <span>{formatNaira(subtotal)}</span>
+                  </div>
+                </div>
+
+                <p
+                  style={{
+                    fontSize: '12px',
+                    color: 'var(--ink-charcoal)',
+                    marginBottom: '20px',
+                  }}
+                >
+                  Delivery fee &amp; estimated delivery calculated at checkout
+                </p>
+
+                <Link to="/checkout" className="btn btn-primary bag-checkout-btn">
+                  Proceed to Checkout
+                </Link>
+
+                <div className="bag-continue-wrap">
+                  <Link to="/shop" className="bag-continue-link">
+                    Continue Shopping
+                  </Link>
+                </div>
+              </div>
+            </aside>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
+
+export default Bag;

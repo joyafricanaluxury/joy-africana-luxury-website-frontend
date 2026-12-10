@@ -4,6 +4,15 @@ const StoreContext = createContext(null);
 
 const CART_KEY = 'jal_cart';
 const WISHLIST_KEY = 'jal_wishlist';
+const PROMO_KEY = 'jal_promo';
+
+export const FREE_SHIPPING_THRESHOLD = 250000;
+export const STANDARD_SHIPPING_FEE = 5000;
+
+const PROMO_CODES = {
+  JOY10: 0.1,
+  WELCOME15: 0.15,
+};
 
 function readStorage(key, fallback) {
   try {
@@ -17,6 +26,7 @@ function readStorage(key, fallback) {
 export function StoreProvider({ children }) {
   const [cart, setCart] = useState(() => readStorage(CART_KEY, []));
   const [wishlist, setWishlist] = useState(() => readStorage(WISHLIST_KEY, []));
+  const [promoCode, setPromoCode] = useState(() => readStorage(PROMO_KEY, null));
   const [toastMessage, setToastMessage] = useState(null);
 
   useEffect(() => {
@@ -34,6 +44,14 @@ export function StoreProvider({ children }) {
       // ignore storage quota errors
     }
   }, [wishlist]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PROMO_KEY, JSON.stringify(promoCode));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [promoCode]);
 
   const showToast = useCallback((msg) => {
     setToastMessage(msg);
@@ -82,6 +100,42 @@ export function StoreProvider({ children }) {
     [showToast]
   );
 
+  const updateQuantity = useCallback((index, delta) => {
+    setCart((prev) => {
+      const updated = [...prev];
+      if (!updated[index]) return prev;
+      const nextQty = updated[index].quantity + delta;
+      if (nextQty <= 0) {
+        return updated.filter((_, i) => i !== index);
+      }
+      updated[index] = { ...updated[index], quantity: nextQty };
+      return updated;
+    });
+  }, []);
+
+  const removeFromCart = useCallback((index) => {
+    setCart((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const clearCart = useCallback(() => {
+    setCart([]);
+    setPromoCode(null);
+  }, []);
+
+  const applyPromo = useCallback((rawCode) => {
+    const code = rawCode.trim().toUpperCase();
+    if (!code) return { ok: false, message: 'Please enter a promo code.' };
+    if (!PROMO_CODES[code]) {
+      return { ok: false, message: 'Invalid promo code. Try JOY10 or WELCOME15.' };
+    }
+    setPromoCode(code);
+    return { ok: true, message: `${code} applied` };
+  }, []);
+
+  const removePromo = useCallback(() => {
+    setPromoCode(null);
+  }, []);
+
   const toggleWishlist = useCallback((productId) => {
     setWishlist((prev) =>
       prev.includes(productId)
@@ -96,13 +150,32 @@ export function StoreProvider({ children }) {
   );
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const discountRate = promoCode ? PROMO_CODES[promoCode] || 0 : 0;
+  const discountAmount = Math.round(subtotal * discountRate);
+  const afterDiscount = Math.max(0, subtotal - discountAmount);
+  const estimatedDelivery =
+    cart.length === 0 || afterDiscount >= FREE_SHIPPING_THRESHOLD
+      ? 0
+      : STANDARD_SHIPPING_FEE;
+  const total = afterDiscount + estimatedDelivery;
 
   return (
     <StoreContext.Provider
       value={{
         cart,
         cartCount,
+        subtotal,
+        promoCode,
+        discountAmount,
+        estimatedDelivery,
+        total,
         addToCart,
+        updateQuantity,
+        removeFromCart,
+        clearCart,
+        applyPromo,
+        removePromo,
         wishlist,
         toggleWishlist,
         isWishlisted,
