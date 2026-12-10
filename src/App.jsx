@@ -12,12 +12,13 @@ import Search from './pages/Search';
 import Bag from './pages/Bag';
 import Checkout from './pages/Checkout';
 import OrderConfirmation from './pages/OrderConfirmation';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Wishlist from './pages/Wishlist';
+import Orders from './pages/Orders';
+import OrderDetail from './pages/OrderDetail';
 
 const ROUTE_PLACEHOLDERS = [
-  '/login',
-  '/register',
-  '/wishlist',
-  '/orders',
   '/about',
   '/contact',
   '/faqs',
@@ -60,6 +61,11 @@ function AppShell() {
         <Route path="/bag" element={<Bag />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/order-confirmation" element={<OrderConfirmation />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/wishlist" element={<Wishlist />} />
+        <Route path="/orders" element={<Orders />} />
+        <Route path="/orders/:orderNumber" element={<OrderDetail />} />
         {ROUTE_PLACEHOLDERS.map((path) => (
           <Route
             key={path}

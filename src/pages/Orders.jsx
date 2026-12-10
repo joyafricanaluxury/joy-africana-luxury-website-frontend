@@ -1,0 +1,83 @@
+import { Link } from 'react-router-dom';
+import { getOrders } from '../data/orders';
+import { formatNaira } from '../data/products';
+import './Orders.css';
+
+function Orders() {
+  const orders = getOrders();
+
+  return (
+    <main className="orders-page">
+      <header className="orders-header">
+        <div className="container">
+          <nav className="breadcrumb" aria-label="Breadcrumb">
+            <Link to="/">Home</Link>
+            <span aria-hidden="true">/</span>
+            <span>Orders</span>
+          </nav>
+          <h1 className="orders-title">Order History</h1>
+        </div>
+      </header>
+
+      <div className="container orders-body">
+        <div className="orders-list">
+          {orders.map((order) => {
+            const totalItems = order.items.reduce(
+              (sum, item) => sum + item.quantity,
+              0
+            );
+            const formattedDate = new Date(order.date).toLocaleDateString(
+              'en-NG',
+              {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+              }
+            );
+
+            return (
+              <article key={order.id} className="order-card">
+                <div className="order-card-top">
+                  <div>
+                    <span className="order-card-number">
+                      #{order.orderNumber}
+                    </span>
+                    <span className="order-card-date">{formattedDate}</span>
+                  </div>
+                </div>
+
+                <div className="order-card-middle">
+                  <div className="order-thumbs-row">
+                    {order.items.slice(0, 4).map((item, idx) => (
+                      <div key={idx} className="order-mini-thumb">
+                        <img src={item.image} alt={item.name} loading="lazy" />
+                      </div>
+                    ))}
+                  </div>
+                  <p className="order-items-summary">
+                    {totalItems} {totalItems === 1 ? 'piece' : 'pieces'} &middot;{' '}
+                    {order.shippingAddress?.region}, {order.shippingAddress?.city}
+                  </p>
+                </div>
+
+                <div className="order-card-bottom">
+                  <p className="order-card-total">
+                    Total: <strong>{formatNaira(order.total)}</strong>
+                  </p>
+                  <Link
+                    to={`/orders/${order.orderNumber}`}
+                    className="btn btn-outline order-details-btn"
+                  >
+                    View Details
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export default Orders;

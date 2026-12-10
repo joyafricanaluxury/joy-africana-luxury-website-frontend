@@ -69,7 +69,7 @@ function OrderConfirmation() {
               <p>{order.customer.phone}</p>
             </div>
             <div className="confirm-meta-box">
-              <h3>Abuja Doorstep Delivery</h3>
+              <h3>Doorstep Delivery</h3>
               <p>{order.shippingAddress.streetAddress}</p>
               <p>
                 {order.shippingAddress.region}, {order.shippingAddress.city},{' '}
@@ -85,7 +85,6 @@ function OrderConfirmation() {
             <div className="confirm-meta-box">
               <h3>Payment</h3>
               <p>Paid via {order.paymentMethod || 'Payment Gateway'}</p>
-              <p>Status: {order.status}</p>
             </div>
           </div>
 

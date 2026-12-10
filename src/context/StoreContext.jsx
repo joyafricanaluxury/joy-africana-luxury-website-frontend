@@ -5,6 +5,7 @@ const StoreContext = createContext(null);
 const CART_KEY = 'jal_cart';
 const WISHLIST_KEY = 'jal_wishlist';
 const PROMO_KEY = 'jal_promo';
+const USER_KEY = 'joy_africana_user';
 
 export const FREE_SHIPPING_THRESHOLD = 250000;
 export const STANDARD_SHIPPING_FEE = 5000;
@@ -27,6 +28,7 @@ export function StoreProvider({ children }) {
   const [cart, setCart] = useState(() => readStorage(CART_KEY, []));
   const [wishlist, setWishlist] = useState(() => readStorage(WISHLIST_KEY, []));
   const [promoCode, setPromoCode] = useState(() => readStorage(PROMO_KEY, null));
+  const [user, setUser] = useState(() => readStorage(USER_KEY, null));
   const [toastMessage, setToastMessage] = useState(null);
 
   useEffect(() => {
@@ -52,6 +54,18 @@ export function StoreProvider({ children }) {
       // ignore storage quota errors
     }
   }, [promoCode]);
+
+  useEffect(() => {
+    try {
+      if (user) {
+        localStorage.setItem(USER_KEY, JSON.stringify(user));
+      } else {
+        localStorage.removeItem(USER_KEY);
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [user]);
 
   const showToast = useCallback((msg) => {
     setToastMessage(msg);
@@ -149,6 +163,35 @@ export function StoreProvider({ children }) {
     [wishlist]
   );
 
+  const clearWishlist = useCallback(() => {
+    setWishlist([]);
+  }, []);
+
+  const loginWithEmail = useCallback(
+    ({ name, email }) => {
+      const displayName =
+        name?.trim() || email.split('@')[0] || 'Valued Client';
+      setUser({ name: displayName, email: email.trim(), provider: 'email' });
+      showToast(`Welcome back, ${displayName}`);
+    },
+    [showToast]
+  );
+
+  const loginWithGoogle = useCallback(() => {
+    const googleUser = {
+      name: 'Adaora Okafor',
+      email: 'adaora.okafor@gmail.com',
+      provider: 'google',
+    };
+    setUser(googleUser);
+    showToast(`Signed in as ${googleUser.name}`);
+  }, [showToast]);
+
+  const logout = useCallback(() => {
+    setUser(null);
+    showToast('Signed out');
+  }, [showToast]);
+
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const discountRate = promoCode ? PROMO_CODES[promoCode] || 0 : 0;
@@ -179,6 +222,12 @@ export function StoreProvider({ children }) {
         wishlist,
         toggleWishlist,
         isWishlisted,
+        clearWishlist,
+        user,
+        loginWithEmail,
+        loginWithGoogle,
+        logout,
+        showToast,
         toastMessage,
       }}
     >

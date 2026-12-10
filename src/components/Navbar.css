@@ -45,7 +45,7 @@
 }
 
 .logo-img {
-  height: 46px;
+  height: 58px;
   width: auto;
   object-fit: contain;
 }
@@ -194,6 +194,61 @@
 
 .utility-btn:hover {
   color: var(--accent-rose);
+}
+
+.account-dropdown-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.account-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 210px;
+  background-color: #FFFBFD;
+  border: 1px solid #EDD8E4;
+  padding: 14px 16px;
+  box-shadow: 0 14px 32px rgba(38, 17, 41, 0.08);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.account-greeting {
+  font-size: 12px;
+  color: var(--ink-charcoal);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.account-greeting strong {
+  color: #261129;
+}
+
+.account-dropdown-link {
+  font-size: 12px;
+  color: var(--ink-black);
+  padding: 4px 0;
+}
+
+.account-dropdown-link:hover {
+  color: var(--accent-rose);
+}
+
+.account-signout-btn {
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-gray);
+  padding-top: 6px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.account-signout-btn:hover {
+  color: #261129;
 }
 
 .utility-bag {
@@ -436,11 +491,17 @@
   .header-inner {
     height: 56px;
     gap: 12px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .header-logo {
+    margin-left: -8px;
   }
 
   .logo-img {
-    max-height: 32px;
-    max-width: 130px;
+    max-height: 50px;
+    max-width: 185px;
     height: auto;
   }
 

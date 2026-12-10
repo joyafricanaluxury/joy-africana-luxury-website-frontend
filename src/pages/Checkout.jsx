@@ -33,12 +33,12 @@ const ABUJA_REGIONS = [
 ];
 
 function Checkout() {
-  const { cart, subtotal, clearCart } = useStore();
+  const { cart, subtotal, clearCart, user } = useStore();
   const navigate = useNavigate();
   const justSubmitted = useRef(false);
 
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState(() => user?.name || '');
+  const [email, setEmail] = useState(() => user?.email || '');
   const [phone, setPhone] = useState('');
   const [country] = useState('Nigeria');
   const [stateName] = useState('FCT (Abuja)');
@@ -69,7 +69,7 @@ function Checkout() {
       return;
     }
     if (!region) {
-      setErrorMsg('Please select your Region / Area within Abuja.');
+      setErrorMsg('Please select your Region / Area to calculate delivery fee.');
       return;
     }
     if (!streetAddress.trim()) {
@@ -196,7 +196,7 @@ function Checkout() {
             {/* Section 2: Delivery Address (Doorstep Delivery Only) */}
             <section className="checkout-section">
               <div className="checkout-section-head">
-                <h2>2. Delivery Address (Abuja Doorstep Delivery)</h2>
+                <h2>2. Delivery Address</h2>
               </div>
 
               <div className="checkout-fields">
@@ -299,7 +299,7 @@ function Checkout() {
 
               <div className="checkout-est-delivery">
                 <span>Estimated Delivery:</span>{' '}
-                <strong>1–2 Business Days (Abuja Doorstep Delivery)</strong>
+                <strong>1–2 Business Days (Doorstep Delivery)</strong>
               </div>
 
               <div className="summary-lines">

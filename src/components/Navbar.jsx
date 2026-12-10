@@ -10,11 +10,14 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { CATEGORIES } from '../data/products';
+import { useStore } from '../context/StoreContext';
 import './Navbar.css';
 
 function Navbar({ bagCount = 0 }) {
+  const { user, logout } = useStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
   const [expandedMobileCat, setExpandedMobileCat] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -46,7 +49,7 @@ function Navbar({ bagCount = 0 }) {
       {/* 1. Top Announcement Bar */}
       <div className="announcement-bar">
         <p className="announcement-text">
-          NEW COLLECTION LIVE &mdash; EFFORTLESS LUXURY DELIVERED ACROSS ABUJA
+          NEW COLLECTION LIVE &mdash; EFFORTLESS LUXURY, DELIVERED TO YOUR DOOR
         </p>
       </div>
 
@@ -146,13 +149,58 @@ function Navbar({ bagCount = 0 }) {
             <Link to="/wishlist" className="utility-btn" aria-label="Wishlist">
               <Heart size={18} strokeWidth={1.4} />
             </Link>
-            <Link
-              to="/login"
-              className="utility-btn utility-account"
-              aria-label="Account"
-            >
-              <User size={18} strokeWidth={1.4} />
-            </Link>
+            {user ? (
+              <div className="account-dropdown-wrap">
+                <button
+                  type="button"
+                  className="utility-btn utility-account"
+                  aria-label="Account menu"
+                  aria-expanded={accountOpen}
+                  onClick={() => setAccountOpen((prev) => !prev)}
+                >
+                  <User size={18} strokeWidth={1.4} />
+                </button>
+                {accountOpen && (
+                  <div className="account-dropdown">
+                    <p className="account-greeting">
+                      Hello, <strong>{user.name}</strong>
+                    </p>
+                    <Link
+                      to="/orders"
+                      className="account-dropdown-link"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      My Orders
+                    </Link>
+                    <Link
+                      to="/wishlist"
+                      className="account-dropdown-link"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      Wishlist
+                    </Link>
+                    <button
+                      type="button"
+                      className="account-signout-btn"
+                      onClick={() => {
+                        logout();
+                        setAccountOpen(false);
+                      }}
+                    >
+                      Sign Out
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                className="utility-btn utility-account"
+                aria-label="Account"
+              >
+                <User size={18} strokeWidth={1.4} />
+              </Link>
+            )}
             <Link to="/bag" className="utility-btn utility-bag" aria-label="Shopping Bag">
               <ShoppingBag size={18} strokeWidth={1.4} />
               <span className="bag-badge" aria-label={`${bagCount} items in bag`}>
@@ -313,14 +361,55 @@ function Navbar({ bagCount = 0 }) {
         </nav>
 
         <div className="mobile-drawer-footer">
-          <Link to="/login" className="mobile-account-link" onClick={closeMobile}>
-            <User size={16} strokeWidth={1.5} />
-            <span>Sign In / Orders</span>
-          </Link>
-          <Link to="/wishlist" className="mobile-account-link" onClick={closeMobile}>
-            <Heart size={16} strokeWidth={1.5} />
-            <span>Wishlist</span>
-          </Link>
+          {user ? (
+            <>
+              <Link
+                to="/orders"
+                className="mobile-account-link"
+                onClick={closeMobile}
+              >
+                <User size={16} strokeWidth={1.5} />
+                <span>Orders</span>
+              </Link>
+              <Link
+                to="/wishlist"
+                className="mobile-account-link"
+                onClick={closeMobile}
+              >
+                <Heart size={16} strokeWidth={1.5} />
+                <span>Wishlist</span>
+              </Link>
+              <button
+                type="button"
+                className="mobile-account-link"
+                onClick={() => {
+                  logout();
+                  closeMobile();
+                }}
+              >
+                <span>Sign Out</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="mobile-account-link"
+                onClick={closeMobile}
+              >
+                <User size={16} strokeWidth={1.5} />
+                <span>Sign In / Register</span>
+              </Link>
+              <Link
+                to="/wishlist"
+                className="mobile-account-link"
+                onClick={closeMobile}
+              >
+                <Heart size={16} strokeWidth={1.5} />
+                <span>Wishlist</span>
+              </Link>
+            </>
+          )}
         </div>
       </aside>
     </>
