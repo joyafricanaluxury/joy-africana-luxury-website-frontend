@@ -192,6 +192,14 @@ export function StoreProvider({ children }) {
     showToast('Signed out');
   }, [showToast]);
 
+  const updateUserProfile = useCallback(
+    (updates) => {
+      setUser((prev) => (prev ? { ...prev, ...updates } : prev));
+      showToast('Profile updated');
+    },
+    [showToast]
+  );
+
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const discountRate = promoCode ? PROMO_CODES[promoCode] || 0 : 0;
@@ -227,6 +235,7 @@ export function StoreProvider({ children }) {
         loginWithEmail,
         loginWithGoogle,
         logout,
+        updateUserProfile,
         showToast,
         toastMessage,
       }}

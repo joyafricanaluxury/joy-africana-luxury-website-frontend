@@ -113,11 +113,33 @@
   margin-bottom: 12px;
 }
 
+.pdp-price-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
 .pdp-price {
   font-size: 18px;
   font-weight: 600;
   color: var(--ink-black);
-  margin-bottom: 18px;
+}
+
+.pdp-out-badge {
+  padding: 4px 10px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background-color: #FDF2F5;
+  border: 1px solid #D47A98;
+  color: #B42352;
+}
+
+.pdp-add-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .pdp-description {

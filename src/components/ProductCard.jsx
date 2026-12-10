@@ -26,6 +26,11 @@ function ProductCard({ product, onQuickAdd }) {
 
   const hasSizes = Array.isArray(product.sizes) && product.sizes.length > 0;
   const hasColors = Array.isArray(product.colors) && product.colors.length > 0;
+  const isSoldOut =
+    product.defaultInStock === false ||
+    (product.variants &&
+      Object.values(product.variants).length > 0 &&
+      Object.values(product.variants).every((v) => v.inStock === false));
 
   return (
     <article className="product-card">
@@ -38,6 +43,7 @@ function ProductCard({ product, onQuickAdd }) {
             loading="lazy"
           />
         </Link>
+        {isSoldOut && <span className="product-sold-out-badge">Sold Out</span>}
 
         <button
           type="button"

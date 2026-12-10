@@ -36,23 +36,23 @@ const FAQ_ITEMS = [
   {
     id: 'delivery-timeline',
     category: 'Delivery',
-    question: 'How long does doorstep delivery take?',
+    question: 'How long does delivery take?',
     answer:
-      'Orders are delivered within 1–2 business days via standard doorstep delivery.',
+      'Within Nigeria: Abuja orders arrive within 24 hours, and other Nigerian states take 3–5 working days. International deliveries take 5–12 working days.',
   },
   {
     id: 'delivery-coverage',
     category: 'Delivery',
-    question: 'Which areas do you currently deliver to, and what is the fee?',
+    question: 'What are my delivery and pickup options?',
     answer:
-      'We currently deliver across Abuja, FCT—with a ₦2,500 delivery fee for Lugbe and ₦4,000 for all other areas within Abuja—while expansion to additional locations is underway. All orders are fulfilled via doorstep delivery (no physical pickup).',
+      'You can choose Doorstep Delivery (₦2,500 for Lugbe and ₦4,000 for other areas within Abuja) or Pick Up at the Store (Free) at Mercigold Plaza, opposite Jedo Housing Estate, Lugbe, Airport Road, Abuja, Nigeria.',
   },
   {
     id: 'return-window',
     category: 'Returns & Exchanges',
     question: 'What is your return and exchange eligibility window?',
     answer:
-      'Eligible items may be returned or exchanged within 7 days of delivery, provided they are unworn, unwashed, and in their original packaging with all tags intact.',
+      'Customers within Nigeria must submit a return or exchange request within 24 hours of receiving their order if the wrong size was supplied, the product is defective or arrived damaged, or an incorrect item was supplied.',
   },
   {
     id: 'hygiene-exclusions',

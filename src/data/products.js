@@ -293,6 +293,7 @@ export const PRODUCTS = [
     categorySlug: 'clothes',
     subCategories: ['Dresses', 'Evening & Occasion'],
     price: 145000,
+    fallbackPrice: 145000,
     image:
       'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=80',
     images: [
@@ -301,10 +302,34 @@ export const PRODUCTS = [
     description:
       'Bias-cut mulberry silk slip dress with a delicate cowl neckline and fluid floor-skimming drape.',
     colors: [
-      { name: 'Obsidian Black', hex: '#0A0A0A' },
-      { name: 'Ivory', hex: '#F5F3EE' },
-      { name: 'Champagne', hex: '#D8CFC2' },
+      {
+        name: 'Obsidian Black',
+        hex: '#0A0A0A',
+        image:
+          'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=80',
+      },
+      {
+        name: 'Ivory',
+        hex: '#F5F3EE',
+        image:
+          'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=900&q=80',
+      },
+      {
+        name: 'Champagne',
+        hex: '#D8CFC2',
+        image:
+          'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=80',
+      },
     ],
+    variantPrices: {
+      'Ivory|XL': 152000,
+      'Champagne|L': 150000,
+    },
+    defaultInStock: true,
+    variants: {
+      'Ivory|XL': { price: 152000, inStock: false },
+      'Champagne|L': { price: 150000, inStock: true },
+    },
     sizes: ['XS', 'S', 'M', 'L', 'XL'],
     isNew: true,
     isBestSeller: true,
@@ -505,6 +530,7 @@ export const PRODUCTS = [
     categorySlug: 'bags',
     subCategories: ['Top-Handle Bags', 'Mini Bags', 'Crossbody & Shoulder'],
     price: 165000,
+    fallbackPrice: 165000,
     image:
       'https://images.unsplash.com/photo-1591561954557-26941169b49e?auto=format&fit=crop&w=900&q=80',
     images: [
@@ -513,10 +539,33 @@ export const PRODUCTS = [
     description:
       'Box-structured top-handle mini bag in full-grain leather with a detachable crossbody strap.',
     colors: [
-      { name: 'Obsidian Black', hex: '#0A0A0A' },
-      { name: 'Bone', hex: '#EAE6DF' },
-      { name: 'Taupe', hex: '#9E9689' },
+      {
+        name: 'Obsidian Black',
+        hex: '#0A0A0A',
+        image:
+          'https://images.unsplash.com/photo-1591561954557-26941169b49e?auto=format&fit=crop&w=900&q=80',
+      },
+      {
+        name: 'Bone',
+        hex: '#EAE6DF',
+        image:
+          'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=900&q=80',
+      },
+      {
+        name: 'Taupe',
+        hex: '#9E9689',
+        image:
+          'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=900&q=80',
+      },
     ],
+    variantPrices: {
+      Bone: 170000,
+    },
+    defaultInStock: true,
+    variants: {
+      Bone: { price: 170000, inStock: true },
+      Taupe: { inStock: false },
+    },
     isNew: true,
     isBestSeller: true,
   },

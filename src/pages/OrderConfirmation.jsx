@@ -69,17 +69,30 @@ function OrderConfirmation() {
               <p>{order.customer.phone}</p>
             </div>
             <div className="confirm-meta-box">
-              <h3>Doorstep Delivery</h3>
-              <p>{order.shippingAddress.streetAddress}</p>
-              <p>
-                {order.shippingAddress.region}, {order.shippingAddress.city},{' '}
-                {order.shippingAddress.state}
-              </p>
-              <p>{order.shippingAddress.country}</p>
-              {order.shippingAddress.notes && (
-                <p className="confirm-note">
-                  Note: {order.shippingAddress.notes}
-                </p>
+              <h3>{order.deliveryMethod || 'Doorstep Delivery'}</h3>
+              {order.deliveryMethod === 'Pick Up at the Store' ||
+              !order.shippingAddress ? (
+                <>
+                  <p>Collect directly from our store (Free)</p>
+                  <p>
+                    Mercigold Plaza, opposite Jedo Housing Estate, Lugbe,
+                    Airport Road, Abuja, Nigeria
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>{order.shippingAddress.streetAddress}</p>
+                  <p>
+                    {order.shippingAddress.region}, {order.shippingAddress.city},{' '}
+                    {order.shippingAddress.state}
+                  </p>
+                  <p>{order.shippingAddress.country}</p>
+                  {order.shippingAddress.notes && (
+                    <p className="confirm-note">
+                      Note: {order.shippingAddress.notes}
+                    </p>
+                  )}
+                </>
               )}
             </div>
             <div className="confirm-meta-box">
@@ -117,7 +130,11 @@ function OrderConfirmation() {
             </div>
             <div className="summary-line">
               <span>Delivery Fee</span>
-              <span>{formatNaira(order.deliveryFee)}</span>
+              <span>
+                {order.deliveryFee === 0
+                  ? 'Free'
+                  : formatNaira(order.deliveryFee)}
+              </span>
             </div>
             <div className="summary-line summary-total">
               <span>Total</span>

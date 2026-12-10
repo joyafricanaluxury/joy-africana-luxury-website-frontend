@@ -19,13 +19,14 @@ import Orders from './pages/Orders';
 import OrderDetail from './pages/OrderDetail';
 import Contact from './pages/Contact';
 import Faqs from './pages/Faqs';
+import Account from './pages/Account';
+import ShippingPolicy from './pages/ShippingPolicy';
+import ReturnsPolicy from './pages/ReturnsPolicy';
+import PrivacyPolicy from './pages/PrivacyPolicy';
+import TermsConditions from './pages/TermsConditions';
 
 const ROUTE_PLACEHOLDERS = [
   '/about',
-  '/shipping-policy',
-  '/returns-policy',
-  '/privacy-policy',
-  '/terms',
 ];
 
 function PlaceholderPage({ title }) {
@@ -68,6 +69,12 @@ function AppShell() {
         <Route path="/orders/:orderNumber" element={<OrderDetail />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/faqs" element={<Faqs />} />
+        <Route path="/account" element={<Account />} />
+        <Route path="/shipping-policy" element={<ShippingPolicy />} />
+        <Route path="/returns-policy" element={<ReturnsPolicy />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+        <Route path="/terms-conditions" element={<TermsConditions />} />
+        <Route path="/terms" element={<TermsConditions />} />
         {ROUTE_PLACEHOLDERS.map((path) => (
           <Route
             key={path}

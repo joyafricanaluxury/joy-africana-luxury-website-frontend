@@ -39,12 +39,15 @@ function Checkout() {
 
   const [fullName, setFullName] = useState(() => user?.name || '');
   const [email, setEmail] = useState(() => user?.email || '');
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(() => user?.phone || '');
+  const [deliveryMethod, setDeliveryMethod] = useState('doorstep');
   const [country] = useState('Nigeria');
   const [stateName] = useState('FCT (Abuja)');
   const [city] = useState('Abuja');
-  const [region, setRegion] = useState('');
-  const [streetAddress, setStreetAddress] = useState('');
+  const [region, setRegion] = useState(() => user?.address?.region || '');
+  const [streetAddress, setStreetAddress] = useState(
+    () => user?.address?.streetAddress || ''
+  );
   const [notes, setNotes] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -54,11 +57,14 @@ function Checkout() {
     }
   }, [cart.length, navigate]);
 
-  const deliveryFee = region
-    ? region === 'Lugbe'
-      ? 2500
-      : 4000
-    : null;
+  const deliveryFee =
+    deliveryMethod === 'pickup'
+      ? 0
+      : region
+      ? region === 'Lugbe'
+        ? 2500
+        : 4000
+      : null;
 
   const finalTotal = subtotal + (deliveryFee || 0);
 
@@ -68,13 +74,15 @@ function Checkout() {
       setErrorMsg('Please fill in your full name, email address, and phone number.');
       return;
     }
-    if (!region) {
-      setErrorMsg('Please select your Region / Area to calculate delivery fee.');
-      return;
-    }
-    if (!streetAddress.trim()) {
-      setErrorMsg('Please enter your street address.');
-      return;
+    if (deliveryMethod === 'doorstep') {
+      if (!region) {
+        setErrorMsg('Please select your Region / Area to calculate delivery fee.');
+        return;
+      }
+      if (!streetAddress.trim()) {
+        setErrorMsg('Please enter your street address.');
+        return;
+      }
     }
     setErrorMsg('');
 
@@ -90,16 +98,25 @@ function Checkout() {
         email: email.trim(),
         phone: phone.trim(),
       },
-      deliveryMethod: 'Doorstep Delivery',
-      shippingAddress: {
-        country,
-        state: stateName,
-        city,
-        region,
-        streetAddress: streetAddress.trim(),
-        notes: notes.trim(),
-      },
-      estimatedDelivery: '1–2 Business Days',
+      deliveryMethod:
+        deliveryMethod === 'pickup'
+          ? 'Pick Up at the Store'
+          : 'Doorstep Delivery',
+      shippingAddress:
+        deliveryMethod === 'pickup'
+          ? null
+          : {
+              country,
+              state: stateName,
+              city,
+              region,
+              streetAddress: streetAddress.trim(),
+              notes: notes.trim(),
+            },
+      estimatedDelivery:
+        deliveryMethod === 'pickup'
+          ? 'Ready for Store Pickup'
+          : '1–2 Business Days',
       paymentMethod: 'Payment Gateway',
       items: cart,
       subtotal,
@@ -193,13 +210,53 @@ function Checkout() {
               </div>
             </section>
 
-            {/* Section 2: Delivery Address (Doorstep Delivery Only) */}
+            {/* Section 2: Delivery Method */}
             <section className="checkout-section">
               <div className="checkout-section-head">
-                <h2>2. Delivery Address</h2>
+                <h2>2. Delivery Method</h2>
               </div>
 
-              <div className="checkout-fields">
+              <div className="delivery-toggle-grid">
+                <button
+                  type="button"
+                  className={`delivery-option-card ${
+                    deliveryMethod === 'doorstep' ? 'is-selected' : ''
+                  }`}
+                  onClick={() => setDeliveryMethod('doorstep')}
+                >
+                  <span className="delivery-option-title">Doorstep Delivery</span>
+                  <span className="delivery-option-fee">
+                    Delivered to your doorstep (1–2 Business Days)
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={`delivery-option-card ${
+                    deliveryMethod === 'pickup' ? 'is-selected' : ''
+                  }`}
+                  onClick={() => setDeliveryMethod('pickup')}
+                >
+                  <span className="delivery-option-title">
+                    Pick Up at the Store
+                  </span>
+                  <span className="delivery-option-fee">
+                    Collect directly from our store (Free)
+                  </span>
+                </button>
+              </div>
+
+              {deliveryMethod === 'pickup' ? (
+                <div className="pickup-info-box">
+                  <strong>Store Pickup Selected</strong> &mdash; Collect your
+                  order at{' '}
+                  <strong>
+                    Mercigold Plaza, opposite Jedo Housing Estate, Lugbe, Airport
+                    Road, Abuja, Nigeria
+                  </strong>
+                  . Readiness updates will be sent once your order is confirmed.
+                </div>
+              ) : (
+                <div className="checkout-fields" style={{ marginTop: '20px' }}>
                 <div className="field-row-2">
                   <div className="field-group">
                     <label htmlFor="chk-country">Country</label>
@@ -263,6 +320,7 @@ function Checkout() {
                   />
                 </div>
               </div>
+              )}
             </section>
           </div>
 
@@ -299,7 +357,11 @@ function Checkout() {
 
               <div className="checkout-est-delivery">
                 <span>Estimated Delivery:</span>{' '}
-                <strong>1–2 Business Days (Doorstep Delivery)</strong>
+                <strong>
+                  {deliveryMethod === 'pickup'
+                    ? 'Pick Up at the Store (Free)'
+                    : '1–2 Business Days (Doorstep Delivery)'}
+                </strong>
               </div>
 
               <div className="summary-lines">
@@ -312,6 +374,8 @@ function Checkout() {
                   <span>
                     {deliveryFee === null
                       ? 'Select region to calculate'
+                      : deliveryFee === 0
+                      ? 'Free'
                       : formatNaira(deliveryFee)}
                   </span>
                 </div>

@@ -166,6 +166,13 @@ function Navbar({ bagCount = 0 }) {
                       Hello, <strong>{user.name}</strong>
                     </p>
                     <Link
+                      to="/account"
+                      className="account-dropdown-link"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      My Profile
+                    </Link>
+                    <Link
                       to="/orders"
                       className="account-dropdown-link"
                       onClick={() => setAccountOpen(false)}
@@ -363,6 +370,14 @@ function Navbar({ bagCount = 0 }) {
         <div className="mobile-drawer-footer">
           {user ? (
             <>
+              <Link
+                to="/account"
+                className="mobile-account-link"
+                onClick={closeMobile}
+              >
+                <User size={16} strokeWidth={1.5} />
+                <span>My Profile</span>
+              </Link>
               <Link
                 to="/orders"
                 className="mobile-account-link"

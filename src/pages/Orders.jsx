@@ -56,7 +56,10 @@ function Orders() {
                   </div>
                   <p className="order-items-summary">
                     {totalItems} {totalItems === 1 ? 'piece' : 'pieces'} &middot;{' '}
-                    {order.shippingAddress?.region}, {order.shippingAddress?.city}
+                    {order.deliveryMethod === 'Pick Up at the Store' ||
+                    !order.shippingAddress
+                      ? 'Pick Up at the Store'
+                      : `${order.shippingAddress.region}, ${order.shippingAddress.city}`}
                   </p>
                 </div>
 

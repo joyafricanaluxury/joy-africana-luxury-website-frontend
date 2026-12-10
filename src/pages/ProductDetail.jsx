@@ -1,10 +1,39 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Heart, Minus, Plus, ChevronDown, X, Ruler } from 'lucide-react';
+import { Heart, Minus, Plus, ChevronDown } from 'lucide-react';
 import { PRODUCTS, formatNaira } from '../data/products';
 import { useStore } from '../context/StoreContext';
 import ProductCard from '../components/ProductCard';
 import './ProductDetail.css';
+
+function resolveVariant(product, selectedColor, selectedSize) {
+  const basePrice = product.fallbackPrice ?? product.price;
+  const baseStock = product.defaultInStock !== false;
+  const variants = product.variants;
+  const vp = product.variantPrices;
+
+  let price = basePrice;
+  let inStock = baseStock;
+
+  const keys = [];
+  if (selectedColor && selectedSize) keys.push(`${selectedColor}|${selectedSize}`);
+  if (selectedColor) keys.push(selectedColor);
+  if (selectedSize) keys.push(selectedSize);
+
+  for (const k of keys) {
+    if (variants && variants[k]) {
+      if (variants[k].price != null) price = variants[k].price;
+      if (variants[k].inStock !== undefined) inStock = variants[k].inStock;
+      break;
+    }
+    if (vp && vp[k] != null) {
+      price = vp[k];
+      break;
+    }
+  }
+
+  return { price, inStock };
+}
 
 function ProductDetail() {
   const { slug, id } = useParams();
@@ -15,10 +44,16 @@ function ProductDetail() {
   const { addToCart, isWishlisted, toggleWishlist } = useStore();
   const wishlisted = isWishlisted(product.id);
 
-  const galleryImages =
-    product.images && product.images.length > 0
-      ? product.images
-      : [product.image];
+  const galleryImages = useMemo(() => {
+    const base =
+      product.images && product.images.length > 0
+        ? product.images
+        : [product.image];
+    const colorImgs = (product.colors || [])
+      .map((c) => c.image)
+      .filter(Boolean);
+    return Array.from(new Set([...base, ...colorImgs]));
+  }, [product]);
 
   const [activeImgIdx, setActiveImgIdx] = useState(0);
   const [selectedColor, setSelectedColor] = useState(
@@ -27,7 +62,6 @@ function ProductDetail() {
   const [selectedSize, setSelectedSize] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [errorMsg, setErrorMsg] = useState('');
-  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [openAccordion, setOpenAccordion] = useState('details');
   const touchStartX = useRef(null);
 
@@ -42,6 +76,20 @@ function ProductDetail() {
   const hasColors = Array.isArray(product.colors) && product.colors.length > 0;
   const hasSizes = Array.isArray(product.sizes) && product.sizes.length > 0;
   const firstSub = product.subCategories?.[0] || null;
+  const { price: activePrice, inStock: activeInStock } = resolveVariant(
+    product,
+    selectedColor,
+    selectedSize
+  );
+
+  const handleSelectColor = (color) => {
+    setSelectedColor(color.name);
+    setErrorMsg('');
+    if (color.image) {
+      const idx = galleryImages.indexOf(color.image);
+      if (idx !== -1) setActiveImgIdx(idx);
+    }
+  };
 
   const handleAddToBag = () => {
     if (hasSizes && !selectedSize) {
@@ -53,11 +101,18 @@ function ProductDetail() {
       return;
     }
     setErrorMsg('');
-    addToCart(product, {
-      quantity,
-      selectedColor,
-      selectedSize,
-    });
+    addToCart(
+      {
+        ...product,
+        price: activePrice,
+        image: galleryImages[activeImgIdx] || product.image,
+      },
+      {
+        quantity,
+        selectedColor,
+        selectedSize,
+      }
+    );
   };
 
   const handleTouchStart = (e) => {
@@ -167,7 +222,12 @@ function ProductDetail() {
             </div>
 
             <h1 className="pdp-title">{product.name}</h1>
-            <p className="pdp-price">{formatNaira(product.price)}</p>
+            <div className="pdp-price-row">
+              <p className="pdp-price">{formatNaira(activePrice)}</p>
+              {!activeInStock && (
+                <span className="pdp-out-badge">Out of Stock</span>
+              )}
+            </div>
             <p className="pdp-description">{product.description}</p>
 
             {/* Color Swatch Selector */}
@@ -190,10 +250,7 @@ function ProductDetail() {
                         title={color.name}
                         aria-label={`Select color ${color.name}`}
                         aria-pressed={isActive}
-                        onClick={() => {
-                          setSelectedColor(color.name);
-                          setErrorMsg('');
-                        }}
+                        onClick={() => handleSelectColor(color)}
                       />
                     );
                   })}
@@ -208,14 +265,6 @@ function ProductDetail() {
                   <span className="pdp-option-label">
                     Size: <strong>{selectedSize || 'Select a size'}</strong>
                   </span>
-                  <button
-                    type="button"
-                    className="size-guide-trigger"
-                    onClick={() => setSizeGuideOpen(true)}
-                  >
-                    <Ruler size={13} strokeWidth={1.5} />
-                    <span>Size Guide</span>
-                  </button>
                 </div>
                 <div className="pdp-sizes">
                   {product.sizes.map((size) => (
@@ -266,9 +315,10 @@ function ProductDetail() {
               <button
                 type="button"
                 className="btn btn-primary pdp-add-btn"
+                disabled={!activeInStock}
                 onClick={handleAddToBag}
               >
-                Add to Bag
+                {activeInStock ? 'Add to Bag' : 'Out of Stock'}
               </button>
 
               <button
@@ -405,75 +455,6 @@ function ProductDetail() {
           </div>
         </section>
       </div>
-
-      {/* Size Guide Modal */}
-      {sizeGuideOpen && (
-        <div
-          className="size-modal-backdrop"
-          onClick={() => setSizeGuideOpen(false)}
-        >
-          <div
-            className="size-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Size Guide"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="size-modal-header">
-              <h2>Size Guide</h2>
-              <button
-                type="button"
-                aria-label="Close size guide"
-                onClick={() => setSizeGuideOpen(false)}
-              >
-                <X size={20} strokeWidth={1.5} />
-              </button>
-            </div>
-            <table className="size-table">
-              <thead>
-                <tr>
-                  <th>Size</th>
-                  <th>Bust (cm)</th>
-                  <th>Waist (cm)</th>
-                  <th>Hips (cm)</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>XS</td>
-                  <td>80–84</td>
-                  <td>62–66</td>
-                  <td>88–92</td>
-                </tr>
-                <tr>
-                  <td>S</td>
-                  <td>85–89</td>
-                  <td>67–71</td>
-                  <td>93–97</td>
-                </tr>
-                <tr>
-                  <td>M</td>
-                  <td>90–94</td>
-                  <td>72–76</td>
-                  <td>98–102</td>
-                </tr>
-                <tr>
-                  <td>L</td>
-                  <td>95–100</td>
-                  <td>77–82</td>
-                  <td>103–108</td>
-                </tr>
-                <tr>
-                  <td>XL</td>
-                  <td>101–107</td>
-                  <td>83–89</td>
-                  <td>109–115</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
     </main>
   );
 }
