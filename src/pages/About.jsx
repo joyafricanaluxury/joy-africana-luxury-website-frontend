@@ -77,7 +77,7 @@ function About() {
               kept showing up.
             </p>
             <p>
-              In 2023, I graduated with my degree in Biochemistry. However, my
+              I eventually graduated with my degree in Biochemistry. However, my
               story didn&rsquo;t end with graduation. I remained in Ekpoma for a
               while because of the business I had worked so hard to build. I had
               invested so much of myself into it, and I wasn&rsquo;t ready to
@@ -157,7 +157,7 @@ function About() {
             </p>
           </div>
           <div className="milestone-item">
-            <h3>2023 Graduation</h3>
+            <h3>Biochemistry Graduate</h3>
             <p>
               Completed a degree in Biochemistry while continuing to nurture and
               grow the boutique.
