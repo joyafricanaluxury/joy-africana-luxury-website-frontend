@@ -1,0 +1,209 @@
+.about-page {
+  background-color: var(--bg-white);
+}
+
+.about-header {
+  padding: 56px 0 44px;
+  text-align: center;
+  background-color: var(--bg-alabaster);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.about-header-inner {
+  max-width: 760px;
+}
+
+.about-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #98829B;
+  margin-bottom: 10px;
+}
+
+.about-title {
+  font-family: var(--font-serif);
+  font-size: clamp(38px, 5vw, 56px);
+  font-weight: 400;
+  color: #261129;
+  line-height: 1.1;
+  margin-bottom: 14px;
+}
+
+.about-sublead {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(18px, 2.2vw, 22px);
+  color: #634D66;
+}
+
+/* Two-Column Editorial Story Layout */
+.about-story-section {
+  padding: 64px 0 88px;
+  max-width: 1152px;
+}
+
+.about-layout {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 56px;
+  align-items: start;
+}
+
+.about-layout > * {
+  min-width: 0;
+}
+
+.about-sticky-col {
+  position: sticky;
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.about-portrait-frame {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 1px solid #EDD8E4;
+  background-color: #F9EFF4;
+}
+
+.about-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.about-flagship-card {
+  background-color: #F9EFF4;
+  border: 1px solid #EDD8E4;
+  padding: 22px;
+}
+
+.about-flagship-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #D47A98;
+  margin-bottom: 6px;
+}
+
+.about-flagship-title {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 400;
+  color: #261129;
+  margin-bottom: 8px;
+}
+
+.about-flagship-addr {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #634D66;
+}
+
+/* Narrative */
+.about-narrative {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-size: 16px;
+  line-height: 1.8;
+  color: #634D66;
+}
+
+.about-chapter-heading {
+  font-family: var(--font-serif);
+  font-size: clamp(26px, 3vw, 32px);
+  font-weight: 400;
+  color: #261129;
+  margin-top: 16px;
+  line-height: 1.2;
+}
+
+.about-closing-line {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 22px;
+  color: #261129;
+  margin-top: 6px;
+}
+
+/* Journey Milestones Strip */
+.about-milestones {
+  background-color: #F9EFF4;
+  border-top: 1px solid #EDD8E4;
+  border-bottom: 1px solid #EDD8E4;
+}
+
+.milestones-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.milestone-item {
+  padding: 36px 24px;
+  border-right: 1px solid #EDD8E4;
+}
+
+.milestone-item:last-child {
+  border-right: none;
+}
+
+.milestone-item h3 {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 500;
+  color: #261129;
+  margin-bottom: 8px;
+}
+
+.milestone-item p {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #634D66;
+}
+
+@media (max-width: 960px) {
+  .about-layout {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .about-sticky-col {
+    position: static;
+  }
+
+  .milestones-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .milestone-item:nth-child(2) {
+    border-right: none;
+  }
+
+  .milestone-item:nth-child(1),
+  .milestone-item:nth-child(2) {
+    border-bottom: 1px solid #EDD8E4;
+  }
+}
+
+@media (max-width: 560px) {
+  .milestones-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .milestone-item {
+    border-right: none;
+    border-bottom: 1px solid #EDD8E4;
+  }
+
+  .milestone-item:last-child {
+    border-bottom: none;
+  }
+}

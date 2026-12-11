@@ -24,26 +24,7 @@ import ShippingPolicy from './pages/ShippingPolicy';
 import ReturnsPolicy from './pages/ReturnsPolicy';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsConditions from './pages/TermsConditions';
-
-const ROUTE_PLACEHOLDERS = [
-  '/about',
-];
-
-function PlaceholderPage({ title }) {
-  return (
-    <main className="container" style={{ padding: '96px 32px', textAlign: 'center' }}>
-      <span className="label-uppercase" style={{ color: 'var(--ink-gray)' }}>
-        Joy Africana Luxury
-      </span>
-      <h1
-        className="font-serif"
-        style={{ fontSize: '40px', fontWeight: 400, marginTop: '10px' }}
-      >
-        {title}
-      </h1>
-    </main>
-  );
-}
+import About from './pages/About';
 
 function AppShell() {
   const { cartCount } = useStore();
@@ -75,15 +56,7 @@ function AppShell() {
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/terms-conditions" element={<TermsConditions />} />
         <Route path="/terms" element={<TermsConditions />} />
-        {ROUTE_PLACEHOLDERS.map((path) => (
-          <Route
-            key={path}
-            path={path}
-            element={
-              <PlaceholderPage title={path.replace('/', '').replace('-', ' ')} />
-            }
-          />
-        ))}
+        <Route path="/about" element={<About />} />
       </Routes>
       <Footer />
     </>
