@@ -1,10 +1,31 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getOrders } from '../data/orders';
-import { formatNaira } from '../data/products';
+import { apiFetch, formatNaira } from '../services/api';
 import './Orders.css';
 
 function Orders() {
-  const orders = getOrders();
+  const [orders, setOrders] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch('/api/account/orders')
+      .then((res) => {
+        if (!cancelled) {
+          setOrders(
+            (res?.items || []).map((o) => ({
+              ...o,
+              date: o.createdAt,
+              total: o.totalAmount,
+              items: Array.from({ length: o.itemCount || 1 }, () => ({ quantity: 1 })),
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <main className="orders-page">

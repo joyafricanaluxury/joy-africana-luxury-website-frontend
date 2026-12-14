@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MessageCircle, ArrowRight, Check } from 'lucide-react';
+import { apiFetch } from '../services/api';
 import './Contact.css';
 
 const TOPICS = [
@@ -18,11 +19,31 @@ function Contact() {
   const [orderNumber, setOrderNumber] = useState('');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!fullName.trim() || !email.trim() || !message.trim()) return;
-    setSubmitted(true);
+    setErrorMsg('');
+    setSubmitting(true);
+    try {
+      await apiFetch('/api/inquiries', {
+        method: 'POST',
+        body: JSON.stringify({
+          fullName: fullName.trim(),
+          email: email.trim(),
+          topic,
+          orderNumber: orderNumber.trim() || null,
+          message: message.trim(),
+        }),
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setErrorMsg(err.message || 'Unable to send inquiry. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleReset = () => {

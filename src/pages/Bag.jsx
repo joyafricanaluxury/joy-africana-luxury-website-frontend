@@ -1,12 +1,48 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Minus, Plus, Trash2, ShoppingBag } from 'lucide-react';
+import { Minus, Plus, Trash2, ShoppingBag, AlertCircle } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { formatNaira } from '../data/products';
+import { apiFetch, formatNaira } from '../services/api';
 import './Bag.css';
 
 function Bag() {
-  const { cart, cartCount, subtotal, updateQuantity, removeFromCart } =
-    useStore();
+  const {
+    cart,
+    cartCount,
+    subtotal,
+    updateCartQuantity: updateQuantity,
+    removeFromCart,
+    syncCartFromValidation,
+    bagBannerAlert,
+  } = useStore();
+
+  useEffect(() => {
+    if (cart.length === 0) return;
+    let cancelled = false;
+    apiFetch('/api/cart/validate', {
+      method: 'POST',
+      body: JSON.stringify({
+        items: cart.map((i) => ({
+          productId: i.productId || i.id,
+          colourId: i.colourId ?? null,
+          sizeId: i.sizeId ?? null,
+          quantity: i.quantity,
+        })),
+      }),
+    })
+      .then((res) => {
+        if (!cancelled && res?.items) {
+          syncCartFromValidation(res.items);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [cart.length]);
+
+  const hasOutOfStock = cart.some((item) => item.inStock === false);
 
   return (
     <main className="bag-page">
@@ -50,6 +86,28 @@ function Bag() {
           <div className="bag-layout">
             {/* Left Column: Bag Items List */}
             <div className="bag-items-col">
+              {(hasOutOfStock || bagBannerAlert) && (
+                <div
+                  role="alert"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    padding: '12px 16px',
+                    marginBottom: '16px',
+                    backgroundColor: '#F9EFF4',
+                    border: '1px solid #D47A98',
+                    color: '#261129',
+                    fontSize: '13px',
+                  }}
+                >
+                  <AlertCircle size={16} color="#D47A98" />
+                  <span>
+                    {bagBannerAlert ||
+                      'One or more items in your bag are currently out of stock. Please remove unavailable items to proceed to checkout.'}
+                  </span>
+                </div>
+              )}
               <div className="bag-items-list">
                 {cart.map((item, idx) => (
                   <article

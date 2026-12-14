@@ -1,11 +1,14 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { Search as SearchIcon, X } from 'lucide-react';
-import { CATEGORIES, PRODUCTS } from '../data/products';
+import { useStoreBootstrap } from '../context/StoreBootstrapContext';
+import { apiFetch, mapProductSummary } from '../services/api';
 import ProductCard from '../components/ProductCard';
 import './Search.css';
 
 function Search() {
+  const { categories: CATEGORIES } = useStoreBootstrap();
+  const [results, setResults] = useState([]);
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
 
@@ -35,49 +38,26 @@ function Search() {
 
   const activeCategoryObj = CATEGORIES.find((c) => c.slug === selectedCategory);
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const params = new URLSearchParams();
+      if (query.trim()) params.set('search', query.trim());
+      if (selectedCategory !== 'all') params.set('category', selectedCategory);
+      if (selectedSubCategory !== 'all') params.set('subCategory', selectedSubCategory);
+      if (sortBy === 'price-asc') params.set('sort', 'price_asc');
+      else if (sortBy === 'price-desc') params.set('sort', 'price_desc');
+      else params.set('sort', 'newest');
+      params.set('limit', '50');
 
-    let list = PRODUCTS.filter((product) => {
-      if (
-        selectedCategory !== 'all' &&
-        product.categorySlug !== selectedCategory
-      ) {
-        return false;
-      }
-
-      if (
-        selectedSubCategory !== 'all' &&
-        (!product.subCategories ||
-          !product.subCategories.includes(selectedSubCategory))
-      ) {
-        return false;
-      }
-
-      if (!q) return true;
-
-      const inName = product.name.toLowerCase().includes(q);
-      const inCategory = product.category.toLowerCase().includes(q);
-      const inSubs = product.subCategories?.some((s) =>
-        s.toLowerCase().includes(q)
-      );
-      const inDesc = product.description?.toLowerCase().includes(q);
-      const inColors = product.colors?.some((c) =>
-        c.name.toLowerCase().includes(q)
-      );
-
-      return inName || inCategory || inSubs || inDesc || inColors;
-    });
-
-    if (sortBy === 'newest') {
-      list = [...list].sort((a, b) => Number(b.isNew) - Number(a.isNew));
-    } else if (sortBy === 'price-asc') {
-      list = [...list].sort((a, b) => a.price - b.price);
-    } else if (sortBy === 'price-desc') {
-      list = [...list].sort((a, b) => b.price - a.price);
-    }
-
-    return list;
+      apiFetch(`/api/products?${params.toString()}`)
+        .then((res) => {
+          setResults((res?.items || []).map(mapProductSummary));
+        })
+        .catch(() => {
+          setResults([]);
+        });
+    }, 200);
+    return () => clearTimeout(t);
   }, [query, selectedCategory, selectedSubCategory, sortBy]);
 
   const curatedFavorites = PRODUCTS.filter((p) => p.isBestSeller).slice(0, 4);

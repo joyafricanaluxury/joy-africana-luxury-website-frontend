@@ -1,41 +1,22 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
-import { formatNaira } from '../data/products';
+import { useStoreBootstrap } from '../context/StoreBootstrapContext';
+import { apiFetch, formatNaira } from '../services/api';
 import './Checkout.css';
 
-const ORDERS_KEY = 'joy_africana_orders';
-
-const ABUJA_REGIONS = [
-  'Lugbe',
-  'Wuse',
-  'Maitama',
-  'Garki',
-  'Asokoro',
-  'Central Business District',
-  'Gwarinpa',
-  'Jabi',
-  'Utako',
-  'Jahi',
-  'Katampe',
-  'Life Camp',
-  'Lokogoma',
-  'Apo',
-  'Kubwa',
-  'Dawaki',
-  'Karu',
-  'Nyanya',
-  'Bwari',
-  'Kuje',
-  'Gwagwalada',
-  'Kwali',
-  'Abaji',
-];
-
 function Checkout() {
-  const { cart, subtotal, clearCart, user } = useStore();
+  const {
+    cart,
+    subtotal,
+    user,
+    markUnavailableItems,
+    setBagBannerAlert,
+  } = useStore();
+  const { deliveryZones, storeSettings } = useStoreBootstrap();
   const navigate = useNavigate();
   const justSubmitted = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const [fullName, setFullName] = useState(() => user?.name || '');
   const [email, setEmail] = useState(() => user?.email || '');
@@ -385,8 +366,12 @@ function Checkout() {
                 </div>
               </div>
 
-              <button type="submit" className="btn btn-primary checkout-place-btn">
-                Proceed to Payment
+              <button
+                type="submit"
+                className="btn btn-primary checkout-place-btn"
+                disabled={submitting}
+              >
+                {submitting ? 'Redirecting to Paystack...' : 'Proceed to Payment'}
               </button>
             </div>
           </aside>

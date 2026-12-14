@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { apiFetch, GOOGLE_CLIENT_ID } from '../services/api';
 import './Auth.css';
 
 function GoogleIcon() {
@@ -28,7 +29,7 @@ function GoogleIcon() {
 }
 
 function Login() {
-  const { loginWithEmail, loginWithGoogle } = useStore();
+  const { loginWithToken } = useStore();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -36,21 +37,32 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleGoogle = () => {
-    loginWithGoogle();
-    navigate('/orders');
-  };
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
       setErrorMsg('Please enter your email address and password.');
       return;
     }
     setErrorMsg('');
-    loginWithEmail({ email });
-    navigate('/orders');
+    setSubmitting(true);
+    try {
+      const res = await apiFetch('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      if (res?.token && res?.customer) {
+        await loginWithToken(res.token, res.customer);
+        navigate('/orders');
+      } else {
+        setErrorMsg('Unexpected response from server.');
+      }
+    } catch (err) {
+      setErrorMsg(err.message || 'Invalid email or password.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -96,7 +108,25 @@ function Login() {
           </div>
 
           <div className="auth-field">
-            <label htmlFor="login-password">Password</label>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <label htmlFor="login-password">Password</label>
+              <Link
+                to="/forgot-password"
+                style={{
+                  fontSize: '12px',
+                  color: '#8E5EA2',
+                  textDecoration: 'underline',
+                }}
+              >
+                Forgot password?
+              </Link>
+            </div>
             <div className="auth-input-wrap">
               <input
                 id="login-password"

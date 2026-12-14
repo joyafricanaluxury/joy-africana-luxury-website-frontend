@@ -1,19 +1,21 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import {
+  apiFetch,
+  clearCustomerSession,
+  getCustomerToken,
+  resolveImageUrl,
+  setCustomerSession,
+} from '../services/api';
 
 const StoreContext = createContext(null);
 
-const CART_KEY = 'jal_cart';
-const WISHLIST_KEY = 'jal_wishlist';
+const CART_KEY = 'joy_africana_bag';
+const WISHLIST_KEY = 'joy_africana_wishlist';
 const PROMO_KEY = 'jal_promo';
 const USER_KEY = 'joy_africana_user';
 
 export const FREE_SHIPPING_THRESHOLD = 250000;
 export const STANDARD_SHIPPING_FEE = 5000;
-
-const PROMO_CODES = {
-  JOY10: 0.1,
-  WELCOME15: 0.15,
-};
 
 function readStorage(key, fallback) {
   try {
@@ -30,6 +32,7 @@ export function StoreProvider({ children }) {
   const [promoCode, setPromoCode] = useState(() => readStorage(PROMO_KEY, null));
   const [user, setUser] = useState(() => readStorage(USER_KEY, null));
   const [toastMessage, setToastMessage] = useState(null);
+  const [bagBannerAlert, setBagBannerAlert] = useState('');
 
   useEffect(() => {
     try {
@@ -78,174 +81,289 @@ export function StoreProvider({ children }) {
   }, [toastMessage]);
 
   const addToCart = useCallback(
-    (product, { quantity = 1, selectedColor = null, selectedSize = null } = {}) => {
+    (
+      product,
+      {
+        quantity = 1,
+        selectedColor = null,
+        selectedSize = null,
+        colourId = null,
+        colourHex = null,
+        sizeId = null,
+        variantId = null,
+        unitPrice = null,
+        imageUrl = null,
+      } = {}
+    ) => {
+      const pid = product.id || product.productId;
+      const resolvedPrice = Number(
+        unitPrice ?? product.resolvedPrice ?? product.fallbackPrice ?? product.price ?? 0
+      );
+      const resolvedImage = resolveImageUrl(
+        imageUrl || product.image || product.defaultImages?.[0] || ''
+      );
+
       setCart((prev) => {
         const idx = prev.findIndex(
           (item) =>
-            item.id === product.id &&
-            item.selectedColor === selectedColor &&
-            item.selectedSize === selectedSize
+            (item.productId || item.id) === pid &&
+            (item.colourId ?? null) === (colourId ?? null) &&
+            (item.sizeId ?? null) === (sizeId ?? null) &&
+            (item.colourName ?? item.selectedColor ?? null) ===
+              (selectedColor ?? null) &&
+            (item.sizeLabel ?? item.selectedSize ?? null) ===
+              (selectedSize ?? null)
         );
         if (idx > -1) {
           const updated = [...prev];
           updated[idx] = {
             ...updated[idx],
             quantity: updated[idx].quantity + quantity,
+            unitPrice: resolvedPrice,
+            price: resolvedPrice,
+            inStock: true,
           };
           return updated;
         }
         return [
           ...prev,
           {
-            id: product.id,
-            slug: product.slug || product.id,
-            name: product.name,
-            price: product.price,
-            image: product.image,
-            category: product.category,
+            id: pid,
+            productId: pid,
+            variantId,
+            colourId,
+            colourName: selectedColor,
+            colourHex,
+            sizeId,
+            sizeLabel: selectedSize,
             selectedColor,
             selectedSize,
+            name: product.name,
+            slug: product.slug,
+            imageUrl: resolvedImage,
+            image: resolvedImage,
+            unitPrice: resolvedPrice,
+            price: resolvedPrice,
             quantity,
+            inStock: true,
           },
         ];
       });
-      showToast('Added to your bag');
+      setBagBannerAlert('');
+      showToast(`Added "${product.name}" to your bag`);
     },
     [showToast]
   );
 
-  const updateQuantity = useCallback((index, delta) => {
-    setCart((prev) => {
-      const updated = [...prev];
-      if (!updated[index]) return prev;
-      const nextQty = updated[index].quantity + delta;
-      if (nextQty <= 0) {
-        return updated.filter((_, i) => i !== index);
-      }
-      updated[index] = { ...updated[index], quantity: nextQty };
-      return updated;
-    });
-  }, []);
+  const updateCartQuantity = useCallback(
+    (id, selectedColor, selectedSize, nextQty) => {
+      setCart((prev) =>
+        prev
+          .map((item) => {
+            const matchId = (item.productId || item.id) === id;
+            const matchColor =
+              (item.colourName ?? item.selectedColor ?? null) ===
+              (selectedColor ?? null);
+            const matchSize =
+              (item.sizeLabel ?? item.selectedSize ?? null) ===
+              (selectedSize ?? null);
+            if (matchId && matchColor && matchSize) {
+              return { ...item, quantity: nextQty };
+            }
+            return item;
+          })
+          .filter((item) => item.quantity > 0)
+      );
+    },
+    []
+  );
 
-  const removeFromCart = useCallback((index) => {
-    setCart((prev) => prev.filter((_, i) => i !== index));
+  const removeFromCart = useCallback((id, selectedColor, selectedSize) => {
+    setCart((prev) =>
+      prev.filter((item) => {
+        const matchId = (item.productId || item.id) === id;
+        const matchColor =
+          (item.colourName ?? item.selectedColor ?? null) ===
+          (selectedColor ?? null);
+        const matchSize =
+          (item.sizeLabel ?? item.selectedSize ?? null) ===
+          (selectedSize ?? null);
+        return !(matchId && matchColor && matchSize);
+      })
+    );
   }, []);
 
   const clearCart = useCallback(() => {
     setCart([]);
     setPromoCode(null);
+    setBagBannerAlert('');
   }, []);
 
-  const applyPromo = useCallback((rawCode) => {
-    const code = rawCode.trim().toUpperCase();
-    if (!code) return { ok: false, message: 'Please enter a promo code.' };
-    if (!PROMO_CODES[code]) {
-      return { ok: false, message: 'Invalid promo code. Try JOY10 or WELCOME15.' };
-    }
-    setPromoCode(code);
-    return { ok: true, message: `${code} applied` };
-  }, []);
-
-  const removePromo = useCallback(() => {
-    setPromoCode(null);
-  }, []);
-
-  const toggleWishlist = useCallback((productId) => {
-    setWishlist((prev) =>
-      prev.includes(productId)
-        ? prev.filter((id) => id !== productId)
-        : [...prev, productId]
+  const syncCartFromValidation = useCallback((validatedItems) => {
+    if (!Array.isArray(validatedItems)) return;
+    setCart((prev) =>
+      prev.map((item) => {
+        const pid = item.productId || item.id;
+        const match = validatedItems.find(
+          (v) =>
+            v.productId === pid &&
+            (v.colourId ?? null) === (item.colourId ?? null) &&
+            (v.sizeId ?? null) === (item.sizeId ?? null)
+        );
+        if (!match) return item;
+        const isAvailable = Boolean(match.exists && match.inStock);
+        const nextPrice = Number(match.currentPrice ?? item.unitPrice ?? item.price ?? 0);
+        const nextImg = match.imageUrl ? resolveImageUrl(match.imageUrl) : item.imageUrl || item.image;
+        return {
+          ...item,
+          name: match.name || item.name,
+          slug: match.slug || item.slug,
+          unitPrice: nextPrice,
+          price: nextPrice,
+          imageUrl: nextImg,
+          image: nextImg,
+          inStock: isAvailable,
+        };
+      })
     );
   }, []);
 
-  const isWishlisted = useCallback(
+  const markUnavailableItems = useCallback((unavailableItems) => {
+    if (!Array.isArray(unavailableItems) || unavailableItems.length === 0) return;
+    setCart((prev) =>
+      prev.map((item) => {
+        const pid = item.productId || item.id;
+        const isUnavail = unavailableItems.some(
+          (u) =>
+            u.productId === pid &&
+            (u.colourId ?? null) === (item.colourId ?? null) &&
+            (u.sizeId ?? null) === (item.sizeId ?? null)
+        );
+        return isUnavail ? { ...item, inStock: false } : item;
+      })
+    );
+  }, []);
+
+  const toggleWishlist = useCallback(
+    async (productId) => {
+      const exists = wishlist.includes(productId);
+      setWishlist((prev) =>
+        exists ? prev.filter((id) => id !== productId) : [...prev, productId]
+      );
+      showToast(exists ? 'Removed from Wishlist' : 'Saved to Wishlist');
+
+      if (getCustomerToken()) {
+        try {
+          if (exists) {
+            await apiFetch(`/api/account/wishlist/${productId}`, {
+              method: 'DELETE',
+            });
+          } else {
+            await apiFetch(`/api/account/wishlist/${productId}`, {
+              method: 'POST',
+            });
+          }
+        } catch {
+          // ignore network error on optimistic toggle
+        }
+      }
+    },
+    [wishlist, showToast]
+  );
+
+  const isInWishlist = useCallback(
     (productId) => wishlist.includes(productId),
     [wishlist]
   );
 
-  const clearWishlist = useCallback(() => {
-    setWishlist([]);
+  const login = useCallback((userData, token = null) => {
+    if (token) {
+      setCustomerSession(token, userData);
+    }
+    setUser(userData);
   }, []);
 
-  const loginWithEmail = useCallback(
-    ({ name, email }) => {
-      const displayName =
-        name?.trim() || email.split('@')[0] || 'Valued Client';
-      setUser({ name: displayName, email: email.trim(), provider: 'email' });
-      showToast(`Welcome back, ${displayName}`);
+  const loginWithToken = useCallback(
+    async (token, userData) => {
+      setCustomerSession(token, userData);
+      setUser(userData);
+
+      const guestWishlist = readStorage(WISHLIST_KEY, []);
+      if (Array.isArray(guestWishlist) && guestWishlist.length > 0) {
+        try {
+          const res = await apiFetch('/api/account/wishlist/sync', {
+            method: 'POST',
+            body: JSON.stringify({ productIds: guestWishlist }),
+          });
+          if (Array.isArray(res?.items)) {
+            setWishlist(res.items.map((i) => i.id));
+          }
+        } catch {
+          // ignore sync failure
+        }
+      }
     },
-    [showToast]
+    []
   );
 
-  const loginWithGoogle = useCallback(() => {
-    const googleUser = {
-      name: 'Adaora Okafor',
-      email: 'adaora.okafor@gmail.com',
-      provider: 'google',
-    };
-    setUser(googleUser);
-    showToast(`Signed in as ${googleUser.name}`);
-  }, [showToast]);
+  const updateUser = useCallback((updates) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, ...updates };
+      localStorage.setItem(USER_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   const logout = useCallback(() => {
+    clearCustomerSession();
     setUser(null);
     showToast('Signed out');
   }, [showToast]);
 
-  const updateUserProfile = useCallback(
-    (updates) => {
-      setUser((prev) => (prev ? { ...prev, ...updates } : prev));
-      showToast('Profile updated');
-    },
-    [showToast]
-  );
+  const applyPromoCode = useCallback(() => ({ ok: false, message: 'Promo codes are not active.' }), []);
+  const removePromoCode = useCallback(() => setPromoCode(null), []);
 
-  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const discountRate = promoCode ? PROMO_CODES[promoCode] || 0 : 0;
-  const discountAmount = Math.round(subtotal * discountRate);
-  const afterDiscount = Math.max(0, subtotal - discountAmount);
-  const estimatedDelivery =
-    cart.length === 0 || afterDiscount >= FREE_SHIPPING_THRESHOLD
-      ? 0
-      : STANDARD_SHIPPING_FEE;
-  const total = afterDiscount + estimatedDelivery;
+  const cartCount = cart.reduce((sum, item) => sum + (item.quantity || 0), 0);
+  const wishlistCount = wishlist.length;
+  const subtotal = cart.reduce(
+    (sum, item) => sum + Number(item.unitPrice ?? item.price ?? 0) * (item.quantity || 0),
+    0
+  );
 
   return (
     <StoreContext.Provider
       value={{
         cart,
-        cartCount,
-        subtotal,
+        wishlist,
         promoCode,
-        discountAmount,
-        estimatedDelivery,
-        total,
+        user,
+        cartCount,
+        wishlistCount,
+        subtotal,
+        discountAmount: 0,
+        shippingFee: 0,
+        bagBannerAlert,
+        setBagBannerAlert,
         addToCart,
-        updateQuantity,
+        updateCartQuantity,
         removeFromCart,
         clearCart,
-        applyPromo,
-        removePromo,
-        wishlist,
+        syncCartFromValidation,
+        markUnavailableItems,
         toggleWishlist,
-        isWishlisted,
-        clearWishlist,
-        user,
-        loginWithEmail,
-        loginWithGoogle,
+        isInWishlist,
+        applyPromoCode,
+        removePromoCode,
+        login,
+        loginWithToken,
+        updateUser,
         logout,
-        updateUserProfile,
-        showToast,
         toastMessage,
+        showToast,
       }}
     >
       {children}
-      {toastMessage && (
-        <div className="jal-toast" role="status" aria-live="polite">
-          {toastMessage}
-        </div>
-      )}
     </StoreContext.Provider>
   );
 }

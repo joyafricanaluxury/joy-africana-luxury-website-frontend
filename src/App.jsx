@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { StoreProvider, useStore } from './context/StoreContext';
+import { StoreBootstrapProvider } from './context/StoreBootstrapContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
@@ -14,6 +15,7 @@ import Checkout from './pages/Checkout';
 import OrderConfirmation from './pages/OrderConfirmation';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
 import Wishlist from './pages/Wishlist';
 import Orders from './pages/Orders';
 import OrderDetail from './pages/OrderDetail';
@@ -65,11 +67,13 @@ function AppShell() {
 
 function App() {
   return (
-    <StoreProvider>
-      <BrowserRouter>
-        <AppShell />
-      </BrowserRouter>
-    </StoreProvider>
+    <StoreBootstrapProvider>
+      <StoreProvider>
+        <BrowserRouter>
+          <AppShell />
+        </BrowserRouter>
+      </StoreProvider>
+    </StoreBootstrapProvider>
   );
 }
 

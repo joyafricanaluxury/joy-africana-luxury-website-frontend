@@ -7,7 +7,8 @@ import {
 } from 'react-router-dom';
 import { SlidersHorizontal, X } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
-import { CATEGORIES, PRODUCTS, formatNaira } from '../data/products';
+import { useStoreBootstrap } from '../context/StoreBootstrapContext';
+import { apiFetch, formatNaira, mapProductSummary } from '../services/api';
 import './Shop.css';
 
 const ALL_SIZES = ['XS', 'S', 'M', 'L', 'XL', '37', '38', '39', '40', '41'];
@@ -22,6 +23,9 @@ const ALL_COLORS = [
 ];
 
 function Shop({ onQuickAdd }) {
+  const { categories: CATEGORIES } = useStoreBootstrap();
+  const [liveProducts, setLiveProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -48,6 +52,35 @@ function Shop({ onQuickAdd }) {
   }, [slug, searchParams]);
 
   const activeCategoryObj = CATEGORIES.find((c) => c.slug === selectedCategory);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    const params = new URLSearchParams();
+    if (selectedCategory !== 'all') params.set('category', selectedCategory);
+    if (selectedSubCategory !== 'all') params.set('subCategory', selectedSubCategory);
+    if (sortBy === 'price-asc') params.set('sort', 'price_asc');
+    else if (sortBy === 'price-desc') params.set('sort', 'price_desc');
+    else params.set('sort', 'newest');
+    params.set('limit', '50');
+
+    apiFetch(`/api/products?${params.toString()}`)
+      .then((res) => {
+        if (!cancelled) {
+          setLiveProducts((res?.items || []).map(mapProductSummary));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLiveProducts([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCategory, selectedSubCategory, sortBy]);
 
   const availableSubCategories = useMemo(() => {
     if (activeCategoryObj) return activeCategoryObj.subCategories;
@@ -109,7 +142,7 @@ function Shop({ onQuickAdd }) {
     (hasPriceFilter ? 1 : 0);
 
   const filteredProducts = useMemo(() => {
-    let list = PRODUCTS.filter((product) => {
+    let list = liveProducts.filter((product) => {
       if (
         selectedCategory !== 'all' &&
         product.categorySlug !== selectedCategory

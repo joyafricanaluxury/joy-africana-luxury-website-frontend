@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Heart, Minus, Plus, ChevronDown } from 'lucide-react';
-import { PRODUCTS, formatNaira } from '../data/products';
+import { apiFetch, formatNaira, mapProductSummary, resolveImageUrl } from '../services/api';
 import { useStore } from '../context/StoreContext';
 import ProductCard from '../components/ProductCard';
 import './ProductDetail.css';
@@ -38,17 +38,86 @@ function resolveVariant(product, selectedColor, selectedSize) {
 function ProductDetail() {
   const { slug, id } = useParams();
   const lookup = slug || id;
-  const product =
-    PRODUCTS.find((p) => p.slug === lookup || p.id === lookup) || PRODUCTS[0];
+  const [product, setProduct] = useState(null);
+  const [relatedProducts, setRelatedProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const { addToCart, isWishlisted, toggleWishlist } = useStore();
-  const wishlisted = isWishlisted(product.id);
+  const { addToCart, isInWishlist, toggleWishlist } = useStore();
+  const wishlisted = product ? isInWishlist(product.id) : false;
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    apiFetch(`/api/products/${lookup}`)
+      .then((res) => {
+        if (cancelled || !res?.product) return;
+        const p = res.product;
+        const images = (p.defaultImages || []).map(resolveImageUrl);
+        const colors = (p.colours || []).map((c) => ({
+          id: c.id,
+          name: c.name,
+          hex: c.hex,
+          image: c.imageUrl ? resolveImageUrl(c.imageUrl) : undefined,
+        }));
+        const sizes = (p.sizes || []).map((s) => (typeof s === 'string' ? s : s.sizeLabel));
+        const sizeObjMap = {};
+        (p.sizes || []).forEach((s) => {
+          if (typeof s !== 'string') sizeObjMap[s.sizeLabel] = s.id;
+        });
+
+        const variantMap = {};
+        (p.variants || []).forEach((v) => {
+          const key =
+            v.colourName && v.sizeLabel
+              ? `${v.colourName}|${v.sizeLabel}`
+              : v.colourName || v.sizeLabel || '';
+          if (key) {
+            variantMap[key] = {
+              id: v.id,
+              colourId: v.colourId,
+              sizeId: v.sizeId,
+              price: v.resolvedPrice ?? v.priceOverride ?? p.fallbackPrice,
+              inStock: v.inStock,
+            };
+          }
+        });
+
+        setProduct({
+          ...p,
+          price: p.fallbackPrice,
+          images,
+          image: images[0] || '',
+          colors,
+          sizes,
+          sizeObjMap,
+          variants: variantMap,
+          category: p.category?.name || '',
+          categorySlug: p.category?.slug || '',
+          subCategories: (p.subCategories || []).map((s) => s.name),
+          details: p.detailsAndCare ? p.detailsAndCare.split('\n').filter(Boolean) : [],
+        });
+        setRelatedProducts((res.relatedProducts || []).map(mapProductSummary));
+      })
+      .catch(() => {
+        if (!cancelled) setProduct(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [lookup]);
 
   const galleryImages = useMemo(() => {
+    if (!product) return [];
     const base =
       product.images && product.images.length > 0
         ? product.images
-        : [product.image];
+        : product.image
+        ? [product.image]
+        : [];
     const colorImgs = (product.colors || [])
       .map((c) => c.image)
       .filter(Boolean);
@@ -56,9 +125,7 @@ function ProductDetail() {
   }, [product]);
 
   const [activeImgIdx, setActiveImgIdx] = useState(0);
-  const [selectedColor, setSelectedColor] = useState(
-    product.colors?.[0]?.name || null
-  );
+  const [selectedColor, setSelectedColor] = useState(null);
   const [selectedSize, setSelectedSize] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [errorMsg, setErrorMsg] = useState('');

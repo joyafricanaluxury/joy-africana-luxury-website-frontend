@@ -1,10 +1,55 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CATEGORIES, SUB_CATEGORIES } from '../data/products';
+import { apiFetch, resolveImageUrl } from '../services/api';
 import './CategoryDetail.css';
 
 function CategoryDetail() {
   const { slug } = useParams();
-  const category = CATEGORIES.find((c) => c.slug === slug);
+  const [category, setCategory] = useState(null);
+  const [subCategories, setSubCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    apiFetch(`/api/categories/${slug}`)
+      .then((res) => {
+        if (cancelled) return;
+        if (res?.category) {
+          setCategory({
+            ...res.category,
+            image: resolveImageUrl(res.category.imageUrl),
+          });
+          setSubCategories(
+            (res.subCategories || []).map((s) => ({
+              ...s,
+              image: resolveImageUrl(s.imageUrl),
+            }))
+          );
+        } else {
+          setCategory(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setCategory(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <main className="cat-detail-page">
+        <div className="container cat-not-found">
+          <p className="cat-detail-subcopy">Loading collection…</p>
+        </div>
+      </main>
+    );
+  }
 
   if (!category) {
     return (
@@ -27,10 +72,6 @@ function CategoryDetail() {
       </main>
     );
   }
-
-  const subCategories = SUB_CATEGORIES.filter(
-    (sub) => sub.parentCategorySlug === category.slug
-  );
 
   return (
     <main className="cat-detail-page">

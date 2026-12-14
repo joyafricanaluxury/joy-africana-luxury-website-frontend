@@ -1,28 +1,111 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Check } from 'lucide-react';
-import { formatNaira } from '../data/products';
+import { useStore } from '../context/StoreContext';
+import { apiFetch, formatNaira } from '../services/api';
 import './OrderConfirmation.css';
-
-const ORDERS_KEY = 'joy_africana_orders';
 
 function OrderConfirmation() {
   const [searchParams] = useSearchParams();
-  const orderNumberParam = searchParams.get('order');
+  const reference = searchParams.get('reference') || searchParams.get('trxref');
+  const { clearCart } = useStore();
+  const [order, setOrder] = useState(null);
+  const [loading, setLoading] = useState(Boolean(reference));
+  const [verificationFailed, setVerificationFailed] = useState(false);
 
-  const order = useMemo(() => {
-    try {
-      const list = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
-      if (orderNumberParam) {
-        return (
-          list.find((o) => o.orderNumber === orderNumberParam) || list[0] || null
-        );
-      }
-      return list[0] || null;
-    } catch {
-      return null;
+  useEffect(() => {
+    if (!reference) {
+      setLoading(false);
+      return;
     }
-  }, [orderNumberParam]);
+    let cancelled = false;
+    apiFetch(`/api/checkout/verify/${reference}`)
+      .then((res) => {
+        if (cancelled) return;
+        if (res?.order) {
+          const o = res.order;
+          setOrder({
+            ...o,
+            date: o.createdAt,
+            total: o.totalAmount,
+            shippingAddress:
+              o.deliveryMethod === 'doorstep'
+                ? {
+                    streetAddress: o.shippingStreetAddress,
+                    region: o.shippingRegion,
+                    city: o.shippingCity,
+                    state: o.shippingState,
+                    country: o.shippingCountry,
+                  }
+                : null,
+            items: (res.items || []).map((it) => ({
+              id: it.id,
+              name: it.productNameSnapshot,
+              selectedColor: it.colourNameSnapshot,
+              selectedSize: it.sizeLabelSnapshot,
+              price: it.unitPriceSnapshot,
+              quantity: it.quantity,
+            })),
+          });
+          clearCart();
+        } else {
+          setVerificationFailed(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setOrder(null);
+          setVerificationFailed(true);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reference, clearCart]);
+
+  if (loading) {
+    return (
+      <main className="confirm-page">
+        <div className="container confirm-empty">
+          <div
+            aria-hidden="true"
+            style={{
+              width: '32px',
+              height: '32px',
+              border: '2px solid #EDD8E4',
+              borderTopColor: '#261129',
+              borderRadius: '50%',
+              margin: '0 auto 16px',
+              animation: 'spin 0.8s linear infinite',
+            }}
+          />
+          <h1 className="confirm-title">Verifying Your Payment…</h1>
+          <p className="confirm-subcopy">
+            Please wait while we confirm your transaction with Paystack.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  if (verificationFailed) {
+    return (
+      <main className="confirm-page">
+        <div className="container confirm-empty">
+          <h1 className="confirm-title">Payment Not Completed</h1>
+          <p className="confirm-subcopy">
+            Your payment was not completed. Your items are still saved in your bag.
+          </p>
+          <Link to="/checkout" className="btn btn-primary">
+            Return to Checkout
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   if (!order) {
     return (

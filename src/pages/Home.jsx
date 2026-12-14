@@ -6,20 +6,27 @@ import {
 } from 'lucide-react';
 import CategoryCard from '../components/CategoryCard';
 import ProductCard from '../components/ProductCard';
-import { CATEGORIES, PRODUCTS } from '../data/products';
+import { useStoreBootstrap } from '../context/StoreBootstrapContext';
+import { apiFetch, mapProductSummary } from '../services/api';
 import './Home.css';
 
 function Home({ onQuickAdd }) {
+  const { categories: liveCategories } = useStoreBootstrap();
+  const [newArrivals, setNewArrivals] = useState([]);
+  const [completeTheLook, setCompleteTheLook] = useState([]);
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
   const CLONE_COUNT = 3;
-  const totalCategories = CATEGORIES.length;
-  const extendedSlides = [
-    ...CATEGORIES.slice(-CLONE_COUNT),
-    ...CATEGORIES,
-    ...CATEGORIES.slice(0, CLONE_COUNT),
-  ];
+  const totalCategories = liveCategories.length;
+  const extendedSlides =
+    totalCategories > 0
+      ? [
+          ...liveCategories.slice(-Math.min(CLONE_COUNT, totalCategories)),
+          ...liveCategories,
+          ...liveCategories.slice(0, Math.min(CLONE_COUNT, totalCategories)),
+        ]
+      : [];
 
   const [trackIndex, setTrackIndex] = useState(CLONE_COUNT);
   const [isTransitioning, setIsTransitioning] = useState(true);
@@ -32,8 +39,28 @@ function Home({ onQuickAdd }) {
   });
   const touchStartX = useRef(null);
 
-  const newArrivals = PRODUCTS.slice(0, 8);
-  const completeTheLook = PRODUCTS.filter((item) => item.isBestSeller).slice(0, 4);
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch('/api/products?newArrival=true&limit=8')
+      .then((res) => {
+        if (!cancelled) {
+          setNewArrivals((res?.items || []).map(mapProductSummary));
+        }
+      })
+      .catch(() => {});
+
+    apiFetch('/api/products?featured=true&limit=8')
+      .then((res) => {
+        if (!cancelled) {
+          setCompleteTheLook((res?.items || []).map(mapProductSummary).slice(0, 4));
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const handleResize = () => {

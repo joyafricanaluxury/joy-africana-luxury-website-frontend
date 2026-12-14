@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { CATEGORIES, PRODUCTS } from '../data/products';
+import { useStoreBootstrap } from '../context/StoreBootstrapContext';
 import './Categories.css';
 
 function Categories() {
+  const { categories, loading } = useStoreBootstrap();
   return (
     <main className="categories-page">
       {/* Minimalist Editorial Header */}
@@ -27,12 +28,15 @@ function Categories() {
       <section className="categories-showcase">
         <div className="container">
           <div className="collections-grid">
-            {CATEGORIES.map((category) => {
-              const pieceCount = PRODUCTS.filter(
-                (p) => p.categorySlug === category.slug
-              ).length;
+            {!loading && categories.length === 0 ? (
+              <p style={{ color: '#634D66', fontSize: '14px' }}>
+                No collections published yet. Check back soon.
+              </p>
+            ) : (
+              categories.map((category) => {
+                const pieceCount = category.productCount ?? 0;
 
-              return (
+                return (
                 <Link
                   key={category.id}
                   to={`/categories/${category.slug}`}
@@ -56,7 +60,8 @@ function Categories() {
                   </div>
                 </Link>
               );
-            })}
+            })
+            )}
           </div>
         </div>
       </section>

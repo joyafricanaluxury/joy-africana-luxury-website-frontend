@@ -1,13 +1,41 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
-import { PRODUCTS } from '../data/products';
+import { apiFetch, getCustomerToken, mapProductSummary } from '../services/api';
 import { useStore } from '../context/StoreContext';
 import ProductCard from '../components/ProductCard';
 import './Wishlist.css';
 
 function Wishlist() {
-  const { wishlist, clearWishlist } = useStore();
-  const savedProducts = PRODUCTS.filter((p) => wishlist.includes(p.id));
+  const { wishlist } = useStore();
+  const [savedProducts, setSavedProducts] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (getCustomerToken()) {
+      apiFetch('/api/account/wishlist')
+        .then((res) => {
+          if (!cancelled) {
+            setSavedProducts((res?.items || []).map(mapProductSummary));
+          }
+        })
+        .catch(() => {});
+    } else if (wishlist.length > 0) {
+      apiFetch('/api/products?limit=50')
+        .then((res) => {
+          if (!cancelled) {
+            const all = (res?.items || []).map(mapProductSummary);
+            setSavedProducts(all.filter((p) => wishlist.includes(p.id)));
+          }
+        })
+        .catch(() => {});
+    } else {
+      setSavedProducts([]);
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [wishlist]);
 
   return (
     <main className="wishlist-page">
