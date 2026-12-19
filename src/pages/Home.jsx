@@ -204,7 +204,7 @@ function Home({ onQuickAdd }) {
           <div className="hero-visual">
             <div className="hero-image-frame">
               <img
-                src="https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1000&q=85"
+                src="/hero.webp"
                 alt="Joy Africana Luxury Editorial"
                 className="hero-image"
               />
