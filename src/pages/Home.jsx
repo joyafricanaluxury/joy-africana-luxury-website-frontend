@@ -15,7 +15,9 @@ function Home({ onQuickAdd }) {
   const [newArrivals, setNewArrivals] = useState([]);
   const [completeTheLook, setCompleteTheLook] = useState([]);
   const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
+  const [submittingNewsletter, setSubmittingNewsletter] = useState(false);
+  const [newsletterMessage, setNewsletterMessage] = useState('');
+  const [newsletterError, setNewsletterError] = useState('');
 
   const CLONE_COUNT = 3;
   const totalCategories = liveCategories.length;
@@ -144,11 +146,34 @@ function Home({ onQuickAdd }) {
     (((trackIndex - CLONE_COUNT) % totalCategories) + totalCategories) %
     totalCategories;
 
-  const handleSubscribe = (e) => {
+  const handleSubscribe = async (e) => {
     e.preventDefault();
-    if (!email.trim()) return;
-    setSubscribed(true);
-    setEmail('');
+    const trimmed = email.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setNewsletterMessage('');
+      setNewsletterError('Please enter a valid email address.');
+      return;
+    }
+
+    setNewsletterError('');
+    setNewsletterMessage('');
+    setSubmittingNewsletter(true);
+    try {
+      const res = await apiFetch('/api/newsletter/subscribe', {
+        method: 'POST',
+        body: JSON.stringify({ email: trimmed }),
+      });
+      setEmail('');
+      setNewsletterMessage(
+        res?.message || 'Thank you for subscribing to Joy Africana Luxury.'
+      );
+    } catch (err) {
+      setNewsletterError(
+        err.message || 'Unable to subscribe right now. Please try again.'
+      );
+    } finally {
+      setSubmittingNewsletter(false);
+    }
   };
 
   return (
@@ -342,25 +367,42 @@ function Home({ onQuickAdd }) {
             restock alerts, and styling notes.
           </p>
 
-          {subscribed ? (
-            <p className="newsletter-success">
-              Welcome to the Inner Circle. You&apos;re on the list.
+          <form className="newsletter-form" onSubmit={handleSubscribe}>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter your email address"
+              aria-label="Email address"
+              className="newsletter-input"
+              disabled={submittingNewsletter}
+            />
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={submittingNewsletter}
+            >
+              {submittingNewsletter ? 'Subscribing…' : 'Subscribe'}
+            </button>
+          </form>
+
+          {newsletterMessage && (
+            <p className="newsletter-success" role="status">
+              {newsletterMessage}
             </p>
-          ) : (
-            <form className="newsletter-form" onSubmit={handleSubscribe}>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email address"
-                aria-label="Email address"
-                className="newsletter-input"
-              />
-              <button type="submit" className="btn btn-primary">
-                Subscribe
-              </button>
-            </form>
+          )}
+          {newsletterError && (
+            <p
+              role="alert"
+              style={{
+                marginTop: '10px',
+                fontSize: '13px',
+                color: '#9e2a4b',
+              }}
+            >
+              {newsletterError}
+            </p>
           )}
         </div>
       </section>
