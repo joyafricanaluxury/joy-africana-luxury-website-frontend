@@ -9,12 +9,13 @@ import {
   X,
   ChevronDown,
 } from 'lucide-react';
-import { CATEGORIES } from '../data/products';
 import { useStore } from '../context/StoreContext';
+import { useStoreBootstrap } from '../context/StoreBootstrapContext';
 import './Navbar.css';
 
 function Navbar({ bagCount = 0 }) {
   const { user, logout } = useStore();
+  const { categories: CATEGORIES } = useStoreBootstrap();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -106,17 +107,20 @@ function Navbar({ bagCount = 0 }) {
                         {cat.name}
                       </Link>
                       <ul className="mega-sub-list">
-                        {cat.subCategories.map((sub) => (
-                          <li key={sub}>
-                            <Link
-                              to={`/shop?category=${cat.slug}&sub=${encodeURIComponent(sub)}`}
-                              className="mega-sub-link"
-                              onClick={() => setDropdownOpen(false)}
-                            >
-                              {sub}
-                            </Link>
-                          </li>
-                        ))}
+                        {(cat.subCategories || []).map((sub) => {
+                          const subName = sub.name || sub;
+                          return (
+                            <li key={sub.id || subName}>
+                              <Link
+                                to={`/shop?category=${cat.slug}&sub=${encodeURIComponent(subName)}`}
+                                className="mega-sub-link"
+                                onClick={() => setDropdownOpen(false)}
+                              >
+                                {subName}
+                              </Link>
+                            </li>
+                          );
+                        })}
                       </ul>
                     </div>
                   ))}
@@ -337,16 +341,19 @@ function Navbar({ bagCount = 0 }) {
                           >
                             View All {cat.name}
                           </Link>
-                          {cat.subCategories.map((sub) => (
-                            <Link
-                              key={sub}
-                              to={`/shop?category=${cat.slug}&sub=${encodeURIComponent(sub)}`}
-                              className="mobile-cat-sub-link"
-                              onClick={closeMobile}
-                            >
-                              {sub}
-                            </Link>
-                          ))}
+                          {(cat.subCategories || []).map((sub) => {
+                            const subName = sub.name || sub;
+                            return (
+                              <Link
+                                key={sub.id || subName}
+                                to={`/shop?category=${cat.slug}&sub=${encodeURIComponent(subName)}`}
+                                className="mobile-cat-sub-link"
+                                onClick={closeMobile}
+                              >
+                                {subName}
+                              </Link>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
