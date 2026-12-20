@@ -239,11 +239,25 @@ function Home({ onQuickAdd }) {
                 }}
                 onTransitionEnd={handleTransitionEnd}
               >
-                {extendedSlides.map((category, idx) => (
-                  <div key={`${category.id}-${idx}`} className="slideshow-slide">
-                    <CategoryCard category={category} />
-                  </div>
-                ))}
+                {extendedSlides.length === 0 ? (
+                  <p
+                    style={{
+                      width: '100%',
+                      textAlign: 'center',
+                      color: '#634D66',
+                      fontSize: '14px',
+                      padding: '48px 16px',
+                    }}
+                  >
+                    No collections available right now. Check back soon.
+                  </p>
+                ) : (
+                  extendedSlides.map((category, idx) => (
+                    <div key={`${category.id}-${idx}`} className="slideshow-slide">
+                      <CategoryCard category={category} />
+                    </div>
+                  ))
+                )}
               </div>
 
               <button
@@ -297,13 +311,27 @@ function Home({ onQuickAdd }) {
           </div>
 
           <div className="products-grid">
-            {newArrivals.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onQuickAdd={onQuickAdd}
-              />
-            ))}
+            {newArrivals.length === 0 ? (
+              <p
+                style={{
+                  gridColumn: '1 / -1',
+                  textAlign: 'center',
+                  color: '#634D66',
+                  fontSize: '14px',
+                  padding: '40px 16px',
+                }}
+              >
+                No new arrivals available right now. Check back soon.
+              </p>
+            ) : (
+              newArrivals.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onQuickAdd={onQuickAdd}
+                />
+              ))
+            )}
           </div>
 
           <div className="section-cta-wrap">
@@ -346,13 +374,27 @@ function Home({ onQuickAdd }) {
           </div>
 
           <div className="products-grid">
-            {completeTheLook.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onQuickAdd={onQuickAdd}
-              />
-            ))}
+            {completeTheLook.length === 0 ? (
+              <p
+                style={{
+                  gridColumn: '1 / -1',
+                  textAlign: 'center',
+                  color: '#634D66',
+                  fontSize: '14px',
+                  padding: '40px 16px',
+                }}
+              >
+                No featured pieces available right now. Check back soon.
+              </p>
+            ) : (
+              completeTheLook.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onQuickAdd={onQuickAdd}
+                />
+              ))
+            )}
           </div>
         </div>
       </section>

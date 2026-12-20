@@ -29,7 +29,15 @@ function Categories() {
         <div className="container">
           <div className="collections-grid">
             {!loading && categories.length === 0 ? (
-              <p style={{ color: '#634D66', fontSize: '14px' }}>
+              <p
+                style={{
+                  color: '#634D66',
+                  fontSize: '14px',
+                  textAlign: 'center',
+                  gridColumn: '1 / -1',
+                  padding: '48px 16px',
+                }}
+              >
                 No collections published yet. Check back soon.
               </p>
             ) : (
