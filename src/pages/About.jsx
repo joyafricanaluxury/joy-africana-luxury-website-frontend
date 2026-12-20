@@ -150,20 +150,6 @@ function About() {
       <section className="about-milestones">
         <div className="container milestones-grid">
           <div className="milestone-item">
-            <h3>AAU Ekpoma</h3>
-            <p>
-              Started from a student passion while studying Biochemistry and
-              opened the first walk-in store.
-            </p>
-          </div>
-          <div className="milestone-item">
-            <h3>Biochemistry Graduate</h3>
-            <p>
-              Completed a degree in Biochemistry while continuing to nurture and
-              grow the boutique.
-            </p>
-          </div>
-          <div className="milestone-item">
             <h3>2024 Abuja Move</h3>
             <p>
               Relocated to Abuja with renewed vision to rebuild and expand the

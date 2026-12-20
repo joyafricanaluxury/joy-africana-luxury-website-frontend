@@ -39,6 +39,10 @@ function Login() {
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const handleGoogle = () => {
+    setErrorMsg('Google Sign-In requires Google Identity SDK.');
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
