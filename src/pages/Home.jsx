@@ -19,26 +19,34 @@ function Home({ onQuickAdd }) {
   const [newsletterMessage, setNewsletterMessage] = useState('');
   const [newsletterError, setNewsletterError] = useState('');
 
-  const CLONE_COUNT = 3;
-  const totalCategories = liveCategories.length;
-  const extendedSlides =
-    totalCategories > 0
-      ? [
-          ...liveCategories.slice(-Math.min(CLONE_COUNT, totalCategories)),
-          ...liveCategories,
-          ...liveCategories.slice(0, Math.min(CLONE_COUNT, totalCategories)),
-        ]
-      : [];
-
-  const [trackIndex, setTrackIndex] = useState(CLONE_COUNT);
-  const [isTransitioning, setIsTransitioning] = useState(true);
-  const [isAutoPaused, setIsAutoPaused] = useState(false);
   const [slidesPerView, setSlidesPerView] = useState(() => {
     if (typeof window === 'undefined') return 3;
     if (window.innerWidth < 768) return 1;
     if (window.innerWidth < 1024) return 2;
     return 3;
   });
+  const totalCategories = liveCategories.length;
+  const shouldLoop = totalCategories > slidesPerView;
+  const CLONE_COUNT = shouldLoop ? Math.min(3, totalCategories) : 0;
+  const extendedSlides =
+    totalCategories > 0
+      ? shouldLoop
+        ? [
+            ...liveCategories.slice(-CLONE_COUNT),
+            ...liveCategories,
+            ...liveCategories.slice(0, CLONE_COUNT),
+          ]
+        : liveCategories
+      : [];
+
+  const [trackIndex, setTrackIndex] = useState(CLONE_COUNT);
+  const [isTransitioning, setIsTransitioning] = useState(true);
+  const [isAutoPaused, setIsAutoPaused] = useState(false);
+
+  useEffect(() => {
+    setIsTransitioning(false);
+    setTrackIndex(CLONE_COUNT);
+  }, [CLONE_COUNT]);
   const touchStartX = useRef(null);
 
   useEffect(() => {
