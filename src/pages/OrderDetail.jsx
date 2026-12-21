@@ -1,15 +1,99 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { getOrderByNumber } from '../data/orders';
-import { formatNaira } from '../data/products';
+import {
+  apiFetch,
+  formatNaira,
+  getCustomerToken,
+  resolveImageUrl,
+} from '../services/api';
 import { useStore } from '../context/StoreContext';
+import { useStoreBootstrap } from '../context/StoreBootstrapContext';
 import './OrderDetail.css';
 
 function OrderDetail() {
   const { orderNumber } = useParams();
   const navigate = useNavigate();
   const { addToCart, showToast } = useStore();
-  const order = getOrderByNumber(orderNumber);
+  const { storeSettings } = useStoreBootstrap();
+  const [order, setOrder] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!getCustomerToken()) {
+      navigate('/login', { replace: true });
+      return;
+    }
+
+    let cancelled = false;
+    apiFetch(`/api/account/orders/${encodeURIComponent(orderNumber)}`)
+      .then((res) => {
+        if (cancelled) return;
+        if (res && res.orderNumber) {
+          setOrder({
+            id: res.id,
+            orderNumber: res.orderNumber,
+            date: res.createdAt,
+            subtotal: Number(res.subtotal ?? 0),
+            deliveryFee: Number(res.deliveryFee ?? 0),
+            total: Number(res.totalAmount ?? 0),
+            deliveryMethod:
+              res.deliveryMethod === 'pickup'
+                ? 'Pick Up at the Store'
+                : 'Doorstep Delivery',
+            paymentMethod: res.paymentGateway || 'Paystack',
+            customer: {
+              fullName: res.customerName,
+              email: res.customerEmail,
+              phone: res.customerPhone,
+            },
+            shippingAddress:
+              res.deliveryMethod === 'doorstep'
+                ? {
+                    streetAddress: res.shippingStreetAddress || '',
+                    region: res.shippingRegion || '',
+                    city: res.shippingCity || '',
+                    state: res.shippingState || '',
+                    country: res.shippingCountry || '',
+                  }
+                : null,
+            items: (res.items || []).map((it) => ({
+              id: it.productId || it.id,
+              productId: it.productId,
+              slug: it.productSlugSnapshot,
+              name: it.productNameSnapshot,
+              selectedColor: it.colourNameSnapshot,
+              selectedSize: it.sizeLabelSnapshot,
+              image: resolveImageUrl(it.imageUrlSnapshot || ''),
+              price: Number(it.unitPriceSnapshot ?? 0),
+              quantity: it.quantity,
+            })),
+          });
+        } else {
+          setOrder(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setOrder(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [orderNumber, navigate]);
+
+  if (loading) {
+    return (
+      <main className="od-page">
+        <div className="container od-not-found">
+          <p className="od-subcopy">Loading order details…</p>
+        </div>
+      </main>
+    );
+  }
 
   if (!order) {
     return (
@@ -27,12 +111,19 @@ function OrderDetail() {
     );
   }
 
+  const pickupAddress =
+    storeSettings?.pickupAddress ||
+    'Mercigold Plaza, opposite Jedo Housing Estate, Lugbe, Airport Road, Abuja, Nigeria';
+
   const handleReorder = () => {
     order.items.forEach((item) => {
+      if (!item.productId) return;
       addToCart(item, {
         quantity: item.quantity,
         selectedColor: item.selectedColor || null,
         selectedSize: item.selectedSize || null,
+        unitPrice: item.price,
+        imageUrl: item.image,
       });
     });
     showToast('Items added to your bag');
@@ -104,43 +195,39 @@ function OrderDetail() {
             </div>
           </div>
 
-          {/* Right Column: Abuja Delivery & Payment Summary */}
+          {/* Right Column: Delivery & Payment Summary */}
           <aside className="od-summary-col">
             <div className="od-summary-card">
               <div className="od-summary-block">
-                <h3>{order.deliveryMethod || 'Doorstep Delivery'}</h3>
+                <h3>{order.deliveryMethod}</h3>
                 <p>{order.customer.fullName}</p>
                 <p>{order.customer.phone}</p>
                 {order.deliveryMethod === 'Pick Up at the Store' ||
                 !order.shippingAddress ? (
                   <>
-                    <p>Collect directly from our store (Free)</p>
-                    <p>
-                      Mercigold Plaza, opposite Jedo Housing Estate, Lugbe,
-                      Airport Road, Abuja, Nigeria
-                    </p>
+                    <p>Collect directly from our store</p>
+                    <p>{pickupAddress}</p>
                   </>
                 ) : (
                   <>
                     <p>{order.shippingAddress.streetAddress}</p>
                     <p>
-                      {order.shippingAddress.region},{' '}
-                      {order.shippingAddress.city},{' '}
-                      {order.shippingAddress.state},{' '}
-                      {order.shippingAddress.country}
+                      {[
+                        order.shippingAddress.region,
+                        order.shippingAddress.city,
+                        order.shippingAddress.state,
+                        order.shippingAddress.country,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
                     </p>
                   </>
                 )}
-                <p className="od-est-note">
-                  Estimated Delivery: {order.estimatedDelivery || '1–2 Business Days'}
-                </p>
               </div>
 
               <div className="od-summary-block">
                 <h3>Payment Summary</h3>
-                <p className="od-paid-note">
-                  Paid via {order.paymentMethod || 'Payment Gateway'}
-                </p>
+                <p className="od-paid-note">Paid via Paystack</p>
                 <div className="summary-lines">
                   <div className="summary-line">
                     <span>Subtotal</span>

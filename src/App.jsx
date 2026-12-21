@@ -29,10 +29,10 @@ import TermsConditions from './pages/TermsConditions';
 import About from './pages/About';
 
 function AppShell() {
-  const { cartCount } = useStore();
+  const { cartCount, toastMessage } = useStore();
 
   return (
-    <>
+    <div style={{ width: '100%', maxWidth: '100%', overflowX: 'clip', position: 'relative' }}>
       <ScrollToTop />
       <Navbar bagCount={cartCount} />
       <Routes>
@@ -47,6 +47,8 @@ function AppShell() {
         <Route path="/order-confirmation" element={<OrderConfirmation />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ForgotPassword />} />
         <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/orders/:orderNumber" element={<OrderDetail />} />
@@ -61,7 +63,29 @@ function AppShell() {
         <Route path="/about" element={<About />} />
       </Routes>
       <Footer />
-    </>
+      {toastMessage && (
+        <div
+          role="status"
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            backgroundColor: '#261129',
+            color: '#FFFBFD',
+            padding: '12px 22px',
+            fontSize: '13px',
+            letterSpacing: '0.03em',
+            zIndex: 9999,
+            boxShadow: '0 8px 24px rgba(38, 17, 41, 0.25)',
+            maxWidth: '90vw',
+            textAlign: 'center',
+          }}
+        >
+          {toastMessage}
+        </div>
+      )}
+    </div>
   );
 }
 

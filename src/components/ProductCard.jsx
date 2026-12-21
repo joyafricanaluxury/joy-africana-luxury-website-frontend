@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
-import { formatNaira } from '../data/products';
+import { formatNaira } from '../services/api';
 import { useStore } from '../context/StoreContext';
 import './ProductCard.css';
 
@@ -12,32 +12,46 @@ function ProductCard({ product, onQuickAdd }) {
     product.colors?.[0]?.name || null
   );
 
+  const productPath = `/product/${product.slug || product.id}`;
+  const activeColorObj = (product.colors || []).find(
+    (c) => c.name === selectedColor
+  );
+  const displayImage = activeColorObj?.image || product.image;
+
   const handleQuickAdd = (options = {}) => {
+    const colorName = options.color ?? selectedColor;
+    const colorObj = (product.colors || []).find((c) => c.name === colorName);
+    const sizeLabel = options.size ?? null;
+    const sizeObj = (product.sizeObjects || []).find(
+      (s) => s.label === sizeLabel
+    );
+
     if (onQuickAdd) {
       onQuickAdd(product, options);
     } else {
       addToCart(product, {
         quantity: 1,
-        selectedColor: options.color ?? selectedColor,
-        selectedSize: options.size ?? null,
+        selectedColor: colorName,
+        selectedSize: sizeLabel,
+        colourId: colorObj?.id || null,
+        colourHex: colorObj?.hex || null,
+        sizeId: sizeObj?.id || null,
+        unitPrice: product.price,
+        imageUrl: colorObj?.image || product.image,
       });
     }
   };
 
   const hasSizes = Array.isArray(product.sizes) && product.sizes.length > 0;
   const hasColors = Array.isArray(product.colors) && product.colors.length > 0;
-  const isSoldOut =
-    product.defaultInStock === false ||
-    (product.variants &&
-      Object.values(product.variants).length > 0 &&
-      Object.values(product.variants).every((v) => v.inStock === false));
+  const isSoldOut = product.inStock === false;
 
   return (
     <article className="product-card">
       <div className="product-media">
-        <Link to={`/product/${product.id}`} className="product-image-link">
+        <Link to={productPath} className="product-image-link">
           <img
-            src={product.image}
+            src={displayImage}
             alt={product.name}
             className="product-image"
             loading="lazy"
@@ -59,44 +73,47 @@ function ProductCard({ product, onQuickAdd }) {
           />
         </button>
 
-        {hasSizes ? (
-          <div className="product-hover-sizes">
-            <div className="quick-size-strip" aria-label="Quick add size">
-              {product.sizes.map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  className="quick-size-btn"
-                  onClick={() => handleQuickAdd({ size, color: selectedColor })}
-                  title={`Quick Add size ${size}`}
-                >
-                  {size}
-                </button>
-              ))}
+        {!isSoldOut &&
+          (hasSizes ? (
+            <div className="product-hover-sizes">
+              <div className="quick-size-strip" aria-label="Quick add size">
+                {product.sizes.map((size) => (
+                  <button
+                    key={size}
+                    type="button"
+                    className="quick-size-btn"
+                    onClick={() =>
+                      handleQuickAdd({ size, color: selectedColor })
+                    }
+                    title={`Quick Add size ${size}`}
+                  >
+                    {size}
+                  </button>
+                ))}
+              </div>
+              <Link to={productPath} className="view-item-link">
+                View Item
+              </Link>
             </div>
-            <Link to={`/product/${product.id}`} className="view-item-link">
-              View Item
-            </Link>
-          </div>
-        ) : (
-          <div className="product-hover-actions">
-            <button
-              type="button"
-              className="quick-add-btn"
-              onClick={() => handleQuickAdd({ color: selectedColor })}
-            >
-              Quick Add
-            </button>
-            <Link to={`/product/${product.id}`} className="view-item-btn">
-              View Item
-            </Link>
-          </div>
-        )}
+          ) : (
+            <div className="product-hover-actions">
+              <button
+                type="button"
+                className="quick-add-btn"
+                onClick={() => handleQuickAdd({ color: selectedColor })}
+              >
+                Quick Add
+              </button>
+              <Link to={productPath} className="view-item-btn">
+                View Item
+              </Link>
+            </div>
+          ))}
       </div>
 
       <div className="product-info">
         <span className="product-category">{product.category}</span>
-        <Link to={`/product/${product.id}`} className="product-name">
+        <Link to={productPath} className="product-name">
           {product.name}
         </Link>
         <p className="product-price">{formatNaira(product.price)}</p>

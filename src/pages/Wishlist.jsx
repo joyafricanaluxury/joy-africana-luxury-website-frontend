@@ -7,11 +7,13 @@ import ProductCard from '../components/ProductCard';
 import './Wishlist.css';
 
 function Wishlist() {
-  const { wishlist } = useStore();
+  const { wishlist, clearWishlist } = useStore();
   const [savedProducts, setSavedProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
     if (getCustomerToken()) {
       apiFetch('/api/account/wishlist')
         .then((res) => {
@@ -19,7 +21,10 @@ function Wishlist() {
             setSavedProducts((res?.items || []).map(mapProductSummary));
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
     } else if (wishlist.length > 0) {
       apiFetch('/api/products?limit=50')
         .then((res) => {
@@ -28,9 +33,13 @@ function Wishlist() {
             setSavedProducts(all.filter((p) => wishlist.includes(p.id)));
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
     } else {
       setSavedProducts([]);
+      setLoading(false);
     }
     return () => {
       cancelled = true;
@@ -55,7 +64,11 @@ function Wishlist() {
       </header>
 
       <div className="container wishlist-body">
-        {savedProducts.length === 0 ? (
+        {loading ? (
+          <p style={{ textAlign: 'center', color: '#634D66', padding: '48px 16px' }}>
+            Loading your saved pieces…
+          </p>
+        ) : savedProducts.length === 0 ? (
           <div className="wishlist-empty-state">
             <Heart size={32} strokeWidth={1.2} className="wishlist-empty-icon" />
             <h2 className="wishlist-empty-title">

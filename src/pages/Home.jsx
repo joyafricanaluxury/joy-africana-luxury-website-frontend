@@ -83,6 +83,7 @@ function Home({ onQuickAdd }) {
   }, []);
 
   const stepSlide = (delta) => {
+    if (!shouldLoop) return;
     setIsTransitioning(true);
     setTrackIndex((prev) => {
       const next = prev + delta;
@@ -93,7 +94,7 @@ function Home({ onQuickAdd }) {
   };
 
   useEffect(() => {
-    if (isAutoPaused) return;
+    if (isAutoPaused || !shouldLoop) return;
     const timer = setInterval(() => {
       if (document.hidden) return;
       setIsTransitioning(true);
@@ -102,10 +103,11 @@ function Home({ onQuickAdd }) {
       );
     }, 4500);
     return () => clearInterval(timer);
-  }, [isAutoPaused, totalCategories]);
+  }, [isAutoPaused, shouldLoop, CLONE_COUNT, totalCategories]);
 
   // Fallback reset if transitionend is skipped (e.g. tab switch or rapid clicks)
   useEffect(() => {
+    if (!shouldLoop) return;
     if (
       trackIndex >= CLONE_COUNT + totalCategories ||
       trackIndex < CLONE_COUNT
@@ -124,9 +126,10 @@ function Home({ onQuickAdd }) {
       }, 600);
       return () => clearTimeout(fallback);
     }
-  }, [trackIndex, totalCategories]);
+  }, [trackIndex, shouldLoop, CLONE_COUNT, totalCategories]);
 
   const handleTransitionEnd = () => {
+    if (!shouldLoop) return;
     if (trackIndex >= CLONE_COUNT + totalCategories) {
       setIsTransitioning(false);
       setTrackIndex((prev) => prev - totalCategories);
@@ -137,12 +140,13 @@ function Home({ onQuickAdd }) {
   };
 
   const handleTouchStart = (e) => {
+    if (!shouldLoop) return;
     setIsAutoPaused(true);
     touchStartX.current = e.touches[0].clientX;
   };
 
   const handleTouchEnd = (e) => {
-    if (touchStartX.current === null) return;
+    if (!shouldLoop || touchStartX.current === null) return;
     const diff = touchStartX.current - e.changedTouches[0].clientX;
     if (Math.abs(diff) > 40) {
       stepSlide(diff > 0 ? 1 : -1);
@@ -151,8 +155,10 @@ function Home({ onQuickAdd }) {
   };
 
   const realIndex =
-    (((trackIndex - CLONE_COUNT) % totalCategories) + totalCategories) %
-    totalCategories;
+    totalCategories > 0
+      ? (((trackIndex - CLONE_COUNT) % totalCategories) + totalCategories) %
+        totalCategories
+      : 0;
 
   const handleSubscribe = async (e) => {
     e.preventDefault();
@@ -268,44 +274,50 @@ function Home({ onQuickAdd }) {
                 )}
               </div>
 
-              <button
-                type="button"
-                className="slideshow-arrow slideshow-prev"
-                aria-label="Previous category"
-                onClick={() => {
-                  setIsAutoPaused(true);
-                  stepSlide(-1);
-                }}
-              >
-                <ChevronLeft size={18} strokeWidth={1.4} />
-              </button>
-              <button
-                type="button"
-                className="slideshow-arrow slideshow-next"
-                aria-label="Next category"
-                onClick={() => {
-                  setIsAutoPaused(true);
-                  stepSlide(1);
-                }}
-              >
-                <ChevronRight size={18} strokeWidth={1.4} />
-              </button>
+              {shouldLoop && (
+                <>
+                  <button
+                    type="button"
+                    className="slideshow-arrow slideshow-prev"
+                    aria-label="Previous category"
+                    onClick={() => {
+                      setIsAutoPaused(true);
+                      stepSlide(-1);
+                    }}
+                  >
+                    <ChevronLeft size={18} strokeWidth={1.4} />
+                  </button>
+                  <button
+                    type="button"
+                    className="slideshow-arrow slideshow-next"
+                    aria-label="Next category"
+                    onClick={() => {
+                      setIsAutoPaused(true);
+                      stepSlide(1);
+                    }}
+                  >
+                    <ChevronRight size={18} strokeWidth={1.4} />
+                  </button>
+                </>
+              )}
             </div>
 
-            <div className="slideshow-indicator">
-              <span className="slideshow-counter">
-                {String(realIndex + 1).padStart(2, '0')} /{' '}
-                {String(totalCategories).padStart(2, '0')}
-              </span>
-              <div className="slideshow-progress-track">
-                <div
-                  className="slideshow-progress-fill"
-                  style={{
-                    width: `${((realIndex + 1) / totalCategories) * 100}%`,
-                  }}
-                />
+            {shouldLoop && totalCategories > 0 && (
+              <div className="slideshow-indicator">
+                <span className="slideshow-counter">
+                  {String(realIndex + 1).padStart(2, '0')} /{' '}
+                  {String(totalCategories).padStart(2, '0')}
+                </span>
+                <div className="slideshow-progress-track">
+                  <div
+                    className="slideshow-progress-fill"
+                    style={{
+                      width: `${((realIndex + 1) / totalCategories) * 100}%`,
+                    }}
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>

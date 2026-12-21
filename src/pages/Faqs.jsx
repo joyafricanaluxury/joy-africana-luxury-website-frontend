@@ -80,7 +80,7 @@ const FAQ_ITEMS = [
     category: 'Product & Body Glue Care',
     question: 'How do your clothes and shoes fit?',
     answer:
-      'Our ready-to-wear pieces (XS–XL) and footwear (37–41) follow true-to-size feminine tailoring. Each Product Detail page includes a Size Guide modal with exact measurements, or you can message our WhatsApp concierge for personalized sizing advice.',
+      'Our ready-to-wear pieces (XS–XL) and footwear (37–41) follow true-to-size feminine tailoring. Message our WhatsApp concierge anytime for personalized sizing advice.',
   },
   {
     id: 'jewelry-care',

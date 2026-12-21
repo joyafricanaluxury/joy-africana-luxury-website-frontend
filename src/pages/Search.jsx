@@ -60,7 +60,21 @@ function Search() {
     return () => clearTimeout(t);
   }, [query, selectedCategory, selectedSubCategory, sortBy]);
 
-  const curatedFavorites = PRODUCTS.filter((p) => p.isBestSeller).slice(0, 4);
+  const [curatedFavorites, setCuratedFavorites] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch('/api/products?featured=true&limit=4')
+      .then((res) => {
+        if (!cancelled) {
+          setCuratedFavorites((res?.items || []).map(mapProductSummary));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <main className="search-page">
@@ -173,18 +187,22 @@ function Search() {
             >
               All {activeCategoryObj.name}
             </button>
-            {activeCategoryObj.subCategories.map((sub) => (
-              <button
-                key={sub}
-                type="button"
-                className={`sub-pill ${
-                  selectedSubCategory === sub ? 'is-active' : ''
-                }`}
-                onClick={() => setSelectedSubCategory(sub)}
-              >
-                {sub}
-              </button>
-            ))}
+            {(activeCategoryObj.subCategories || []).map((sub) => {
+              const subName = typeof sub === 'string' ? sub : sub.name;
+              const subVal = typeof sub === 'string' ? sub : sub.slug || sub.name;
+              const isSelected =
+                selectedSubCategory === subVal || selectedSubCategory === subName;
+              return (
+                <button
+                  key={sub.id || subVal}
+                  type="button"
+                  className={`sub-pill ${isSelected ? 'is-active' : ''}`}
+                  onClick={() => setSelectedSubCategory(subVal)}
+                >
+                  {subName}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

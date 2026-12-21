@@ -21,7 +21,7 @@ function CategoryDetail() {
             image: resolveImageUrl(res.category.imageUrl),
           });
           setSubCategories(
-            (res.subCategories || []).map((s) => ({
+            (res.category.subCategories || []).map((s) => ({
               ...s,
               image: resolveImageUrl(s.imageUrl),
             }))
@@ -104,30 +104,44 @@ function CategoryDetail() {
       <section className="cat-detail-showcase">
         <div className="container">
           <div className="cat-detail-grid">
-            {subCategories.map((sub) => (
-              <Link
-                key={sub.id}
-                to={`/shop?category=${sub.parentCategorySlug}&sub=${encodeURIComponent(
-                  sub.name
-                )}`}
-                className="subcat-card"
+            {subCategories.length === 0 ? (
+              <p
+                style={{
+                  gridColumn: '1 / -1',
+                  textAlign: 'center',
+                  color: '#634D66',
+                  fontSize: '14px',
+                  padding: '48px 16px',
+                }}
               >
-                <div className="subcat-media">
-                  <img
-                    src={sub.image}
-                    alt={`${sub.name} — ${sub.parentCategory}`}
-                    className="subcat-image"
-                    loading="lazy"
-                  />
-                  <div className="subcat-overlay">
-                    <h2 className="subcat-name">{sub.name}</h2>
-                    <p className="subcat-parent-only">{sub.parentCategory}</p>
-                    <span className="subcat-hairline" aria-hidden="true" />
-                    <span className="subcat-explore">Explore</span>
+                No sub-categories available in {category.name} yet.
+              </p>
+            ) : (
+              subCategories.map((sub) => (
+                <Link
+                  key={sub.id}
+                  to={`/shop?category=${category.slug}&sub=${encodeURIComponent(
+                    sub.slug || sub.name
+                  )}`}
+                  className="subcat-card"
+                >
+                  <div className="subcat-media">
+                    <img
+                      src={sub.image}
+                      alt={`${sub.name} — ${category.name}`}
+                      className="subcat-image"
+                      loading="lazy"
+                    />
+                    <div className="subcat-overlay">
+                      <h2 className="subcat-name">{sub.name}</h2>
+                      <p className="subcat-parent-only">{category.name}</p>
+                      <span className="subcat-hairline" aria-hidden="true" />
+                      <span className="subcat-explore">Explore</span>
+                    </div>
                   </div>
-                </div>
-              </Link>
-            ))}
+                </Link>
+              ))
+            )}
           </div>
         </div>
       </section>

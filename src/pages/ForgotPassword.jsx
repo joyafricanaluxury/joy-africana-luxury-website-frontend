@@ -98,7 +98,7 @@ function ForgotPassword() {
         {step === 'request' ? (
           <form className="auth-form" onSubmit={handleRequestCode}>
             {errorMsg && (
-              <p className="auth-error" role="alert">
+              <p className="auth-error-msg" role="alert">
                 {errorMsg}
               </p>
             )}
@@ -126,7 +126,7 @@ function ForgotPassword() {
         ) : (
           <form className="auth-form" onSubmit={handleResetPassword}>
             {errorMsg && (
-              <p className="auth-error" role="alert">
+              <p className="auth-error-msg" role="alert">
                 {errorMsg}
               </p>
             )}
@@ -140,7 +140,7 @@ function ForgotPassword() {
 
             <div className="auth-field">
               <label htmlFor="reset-password">New Password</label>
-              <div className="auth-password-wrap">
+              <div className="auth-input-wrap">
                 <input
                   id="reset-password"
                   type={showPassword ? 'text' : 'password'}
@@ -186,8 +186,11 @@ function ForgotPassword() {
           </form>
         )}
 
-        <p className="auth-footer-text" style={{ marginTop: '18px' }}>
-          Remember your password? <Link to="/login">Sign In</Link>
+        <p className="auth-footer-prompt">
+          Remember your password?{' '}
+          <Link to="/login" className="auth-footer-link">
+            Sign In
+          </Link>
         </p>
       </div>
     </main>

@@ -1,33 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
+import { useStoreBootstrap } from '../context/StoreBootstrapContext';
+import { apiFetch, getCustomerToken } from '../services/api';
 import './Account.css';
-
-const ABUJA_REGIONS = [
-  'Lugbe',
-  'Wuse',
-  'Maitama',
-  'Garki',
-  'Asokoro',
-  'Central Business District',
-  'Gwarinpa',
-  'Jabi',
-  'Utako',
-  'Jahi',
-  'Katampe',
-  'Life Camp',
-  'Lokogoma',
-  'Apo',
-  'Kubwa',
-  'Dawaki',
-  'Karu',
-  'Nyanya',
-  'Bwari',
-  'Kuje',
-  'Gwagwalada',
-  'Kwali',
-  'Abaji',
-];
 
 function getInitials(name = '') {
   const parts = name.trim().split(/\s+/);
@@ -37,67 +13,225 @@ function getInitials(name = '') {
 }
 
 function Account() {
-  const { user, logout, updateUserProfile, showToast } = useStore();
+  const { user, logout, updateUser, showToast } = useStore();
+  const { deliveryZones } = useStoreBootstrap();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (!user) {
-      navigate('/login', { replace: true });
-    }
-  }, [user, navigate]);
 
   const [editingDetails, setEditingDetails] = useState(false);
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
+  const [savingDetails, setSavingDetails] = useState(false);
+  const [detailsError, setDetailsError] = useState('');
 
   const [pwOpen, setPwOpen] = useState(false);
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [confirmPw, setConfirmPw] = useState('');
   const [pwError, setPwError] = useState('');
+  const [savingPw, setSavingPw] = useState(false);
 
-  const [region, setRegion] = useState(user?.address?.region || '');
-  const [streetAddress, setStreetAddress] = useState(
-    user?.address?.streetAddress || ''
+  const [selectedCountry, setSelectedCountry] = useState('');
+  const [selectedState, setSelectedState] = useState('');
+  const [selectedCity, setSelectedCity] = useState('');
+  const [selectedZoneId, setSelectedZoneId] = useState('');
+  const [streetAddress, setStreetAddress] = useState('');
+  const [savingAddress, setSavingAddress] = useState(false);
+  const [addressError, setAddressError] = useState('');
+
+  useEffect(() => {
+    if (!getCustomerToken() && !user) {
+      navigate('/login', { replace: true });
+    }
+  }, [user, navigate]);
+
+  useEffect(() => {
+    if (!getCustomerToken()) return;
+    let cancelled = false;
+    apiFetch('/api/account/me')
+      .then((res) => {
+        if (cancelled) return;
+        if (res?.user) {
+          const merged = {
+            ...res.user,
+            savedDeliveryZone: res.savedDeliveryZone || null,
+          };
+          updateUser(merged);
+          setName(res.user.name || '');
+          setPhone(res.user.phone || '');
+          setStreetAddress(res.user.savedStreetAddress || '');
+          if (res.savedDeliveryZone) {
+            setSelectedCountry(res.savedDeliveryZone.country || '');
+            setSelectedState(res.savedDeliveryZone.state || '');
+            setSelectedCity(res.savedDeliveryZone.city || '');
+            setSelectedZoneId(res.savedDeliveryZone.id || '');
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [updateUser]);
+
+  const countries = useMemo(
+    () => Array.from(new Set(deliveryZones.map((z) => z.country))).sort(),
+    [deliveryZones]
   );
+
+  const states = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          deliveryZones
+            .filter((z) => !selectedCountry || z.country === selectedCountry)
+            .map((z) => z.state)
+        )
+      ).sort(),
+    [deliveryZones, selectedCountry]
+  );
+
+  const cities = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          deliveryZones
+            .filter(
+              (z) =>
+                (!selectedCountry || z.country === selectedCountry) &&
+                (!selectedState || z.state === selectedState)
+            )
+            .map((z) => z.city)
+        )
+      ).sort(),
+    [deliveryZones, selectedCountry, selectedState]
+  );
+
+  const regions = useMemo(
+    () =>
+      deliveryZones
+        .filter(
+          (z) =>
+            (!selectedCountry || z.country === selectedCountry) &&
+            (!selectedState || z.state === selectedState) &&
+            (!selectedCity || z.city === selectedCity)
+        )
+        .sort((a, b) => a.region.localeCompare(b.region)),
+    [deliveryZones, selectedCountry, selectedState, selectedCity]
+  );
+
+  useEffect(() => {
+    if (deliveryZones.length === 0) return;
+    if (!selectedCountry && countries.length > 0) {
+      const def = countries.includes('Nigeria') ? 'Nigeria' : countries[0];
+      setSelectedCountry(def);
+    }
+  }, [deliveryZones, countries, selectedCountry]);
+
+  useEffect(() => {
+    if (!selectedCountry) return;
+    if (states.length > 0 && !states.includes(selectedState)) {
+      const def = states.includes('FCT') ? 'FCT' : states[0];
+      setSelectedState(def);
+    }
+  }, [selectedCountry, states, selectedState]);
+
+  useEffect(() => {
+    if (!selectedState) return;
+    if (cities.length > 0 && !cities.includes(selectedCity)) {
+      const def = cities.includes('Abuja') ? 'Abuja' : cities[0];
+      setSelectedCity(def);
+    }
+  }, [selectedState, cities, selectedCity]);
 
   if (!user) return null;
 
-  const handleSaveDetails = (e) => {
+  const isGoogleAccount =
+    (user.authProvider || user.provider) === 'google';
+
+  const handleSaveDetails = async (e) => {
     e.preventDefault();
     if (!name.trim()) return;
-    updateUserProfile({
-      name: name.trim(),
-      phone: phone.trim(),
-    });
-    setEditingDetails(false);
+    setDetailsError('');
+    setSavingDetails(true);
+    try {
+      const res = await apiFetch('/api/account/me', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          name: name.trim(),
+          phone: phone.trim() || null,
+        }),
+      });
+      if (res?.user) {
+        updateUser({
+          ...res.user,
+          savedDeliveryZone: res.savedDeliveryZone || user.savedDeliveryZone || null,
+        });
+      }
+      setEditingDetails(false);
+      showToast('Profile details updated');
+    } catch (err) {
+      setDetailsError(err.message || 'Unable to update details.');
+    } finally {
+      setSavingDetails(false);
+    }
   };
 
-  const handleChangePassword = (e) => {
+  const handleChangePassword = async (e) => {
     e.preventDefault();
     if (!currentPw || !newPw || newPw !== confirmPw) {
       setPwError('Please ensure your new passwords match.');
       return;
     }
+    if (newPw.length < 8) {
+      setPwError('New password must be at least 8 characters long.');
+      return;
+    }
     setPwError('');
-    setCurrentPw('');
-    setNewPw('');
-    setConfirmPw('');
-    setPwOpen(false);
-    showToast('Password updated');
+    setSavingPw(true);
+    try {
+      await apiFetch('/api/account/password', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          currentPassword: currentPw,
+          newPassword: newPw,
+        }),
+      });
+      setCurrentPw('');
+      setNewPw('');
+      setConfirmPw('');
+      setPwOpen(false);
+      showToast('Password updated');
+    } catch (err) {
+      setPwError(err.message || 'Unable to update password.');
+    } finally {
+      setSavingPw(false);
+    }
   };
 
-  const handleSaveAddress = (e) => {
+  const handleSaveAddress = async (e) => {
     e.preventDefault();
-    updateUserProfile({
-      address: {
-        country: 'Nigeria',
-        state: 'FCT (Abuja)',
-        city: 'Abuja',
-        region,
-        streetAddress: streetAddress.trim(),
-      },
-    });
+    setAddressError('');
+    setSavingAddress(true);
+    try {
+      const res = await apiFetch('/api/account/me', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          savedDeliveryZoneId: selectedZoneId || null,
+          savedStreetAddress: streetAddress.trim() || null,
+        }),
+      });
+      if (res?.user) {
+        updateUser({
+          ...res.user,
+          savedDeliveryZone: res.savedDeliveryZone || null,
+        });
+      }
+      showToast('Saved delivery address updated');
+    } catch (err) {
+      setAddressError(err.message || 'Unable to save delivery address.');
+    } finally {
+      setSavingAddress(false);
+    }
   };
 
   return (
@@ -150,7 +284,7 @@ function Account() {
               <div className="account-profile-meta">
                 <h2>{user.name}</h2>
                 <span className="account-provider-badge">
-                  {user.provider === 'google'
+                  {isGoogleAccount
                     ? 'Signed in with Google'
                     : 'Email & Password'}
                 </span>
@@ -158,7 +292,12 @@ function Account() {
               <button
                 type="button"
                 className="account-edit-btn"
-                onClick={() => setEditingDetails((prev) => !prev)}
+                onClick={() => {
+                  setEditingDetails((prev) => !prev);
+                  setName(user.name || '');
+                  setPhone(user.phone || '');
+                  setDetailsError('');
+                }}
               >
                 {editingDetails ? 'Cancel' : 'Edit Details'}
               </button>
@@ -166,6 +305,11 @@ function Account() {
 
             {editingDetails ? (
               <form className="account-form" onSubmit={handleSaveDetails}>
+                {detailsError && (
+                  <p className="account-error" role="alert">
+                    {detailsError}
+                  </p>
+                )}
                 <div className="account-field">
                   <label htmlFor="acc-name">Full Name</label>
                   <input
@@ -201,8 +345,12 @@ function Account() {
                     placeholder="+234 800 000 0000"
                   />
                 </div>
-                <button type="submit" className="btn btn-primary">
-                  Save Details
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={savingDetails}
+                >
+                  {savingDetails ? 'Saving…' : 'Save Details'}
                 </button>
               </form>
             ) : (
@@ -224,7 +372,7 @@ function Account() {
 
             {/* Password Section */}
             <div className="account-pw-section">
-              {user.provider === 'google' ? (
+              {isGoogleAccount ? (
                 <p className="account-google-note">
                   Your account is linked to Google Sign-In.
                 </p>
@@ -233,7 +381,10 @@ function Account() {
                   <button
                     type="button"
                     className="account-pw-toggle"
-                    onClick={() => setPwOpen((prev) => !prev)}
+                    onClick={() => {
+                      setPwOpen((prev) => !prev);
+                      setPwError('');
+                    }}
                   >
                     {pwOpen ? 'Close Password Form' : 'Change Password'}
                   </button>
@@ -243,7 +394,11 @@ function Account() {
                       style={{ marginTop: '16px' }}
                       onSubmit={handleChangePassword}
                     >
-                      {pwError && <p className="account-error">{pwError}</p>}
+                      {pwError && (
+                        <p className="account-error" role="alert">
+                          {pwError}
+                        </p>
+                      )}
                       <div className="account-field">
                         <label htmlFor="acc-cur-pw">Current Password</label>
                         <input
@@ -260,6 +415,7 @@ function Account() {
                           id="acc-new-pw"
                           type="password"
                           required
+                          minLength={8}
                           value={newPw}
                           onChange={(e) => setNewPw(e.target.value)}
                         />
@@ -270,12 +426,17 @@ function Account() {
                           id="acc-conf-pw"
                           type="password"
                           required
+                          minLength={8}
                           value={confirmPw}
                           onChange={(e) => setConfirmPw(e.target.value)}
                         />
                       </div>
-                      <button type="submit" className="btn btn-primary">
-                        Update Password
+                      <button
+                        type="submit"
+                        className="btn btn-primary"
+                        disabled={savingPw}
+                      >
+                        {savingPw ? 'Updating…' : 'Update Password'}
                       </button>
                     </form>
                   )}
@@ -294,61 +455,114 @@ function Account() {
               checkout.
             </p>
 
-            <form className="account-form" onSubmit={handleSaveAddress}>
-              <div className="account-field-row">
-                <div className="account-field">
-                  <label htmlFor="acc-country">Country</label>
-                  <select id="acc-country" value="Nigeria" disabled>
-                    <option value="Nigeria">Nigeria</option>
-                  </select>
-                </div>
-                <div className="account-field">
-                  <label htmlFor="acc-state">State</label>
-                  <select id="acc-state" value="FCT (Abuja)" disabled>
-                    <option value="FCT (Abuja)">FCT (Abuja)</option>
-                  </select>
-                </div>
-              </div>
+            {deliveryZones.length === 0 ? (
+              <p style={{ fontSize: '13px', color: '#634D66', marginTop: '12px' }}>
+                Delivery zones are currently being configured. You can add your
+                saved address once delivery zones are active.
+              </p>
+            ) : (
+              <form className="account-form" onSubmit={handleSaveAddress}>
+                {addressError && (
+                  <p className="account-error" role="alert">
+                    {addressError}
+                  </p>
+                )}
 
-              <div className="account-field-row">
-                <div className="account-field">
-                  <label htmlFor="acc-city">City</label>
-                  <select id="acc-city" value="Abuja" disabled>
-                    <option value="Abuja">Abuja</option>
-                  </select>
+                <div className="account-field-row">
+                  <div className="account-field">
+                    <label htmlFor="acc-country">Country</label>
+                    <select
+                      id="acc-country"
+                      value={selectedCountry}
+                      onChange={(e) => {
+                        setSelectedCountry(e.target.value);
+                        setSelectedState('');
+                        setSelectedCity('');
+                        setSelectedZoneId('');
+                      }}
+                    >
+                      {countries.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="account-field">
+                    <label htmlFor="acc-state">State</label>
+                    <select
+                      id="acc-state"
+                      value={selectedState}
+                      onChange={(e) => {
+                        setSelectedState(e.target.value);
+                        setSelectedCity('');
+                        setSelectedZoneId('');
+                      }}
+                    >
+                      {states.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-                <div className="account-field">
-                  <label htmlFor="acc-region">Region / Area</label>
-                  <select
-                    id="acc-region"
-                    value={region}
-                    onChange={(e) => setRegion(e.target.value)}
-                  >
-                    <option value="">Select Region / Area</option>
-                    {ABUJA_REGIONS.map((area) => (
-                      <option key={area} value={area}>
-                        {area}
-                      </option>
-                    ))}
-                  </select>
+
+                <div className="account-field-row">
+                  <div className="account-field">
+                    <label htmlFor="acc-city">City</label>
+                    <select
+                      id="acc-city"
+                      value={selectedCity}
+                      onChange={(e) => {
+                        setSelectedCity(e.target.value);
+                        setSelectedZoneId('');
+                      }}
+                    >
+                      {cities.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="account-field">
+                    <label htmlFor="acc-region">Region / Area</label>
+                    <select
+                      id="acc-region"
+                      value={selectedZoneId}
+                      onChange={(e) => setSelectedZoneId(e.target.value)}
+                    >
+                      <option value="">Select Region / Area</option>
+                      {regions.map((z) => (
+                        <option key={z.id} value={z.id}>
+                          {z.region}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-              </div>
 
-              <div className="account-field">
-                <label htmlFor="acc-street">Street Address</label>
-                <input
-                  id="acc-street"
-                  type="text"
-                  value={streetAddress}
-                  onChange={(e) => setStreetAddress(e.target.value)}
-                  placeholder="Street name, house/apartment number, estate"
-                />
-              </div>
+                <div className="account-field">
+                  <label htmlFor="acc-street">Street Address</label>
+                  <input
+                    id="acc-street"
+                    type="text"
+                    value={streetAddress}
+                    onChange={(e) => setStreetAddress(e.target.value)}
+                    placeholder="Street name, house/apartment number, estate"
+                  />
+                </div>
 
-              <button type="submit" className="btn btn-primary">
-                Save Delivery Address
-              </button>
-            </form>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={savingAddress}
+                >
+                  {savingAddress ? 'Saving…' : 'Save Delivery Address'}
+                </button>
+              </form>
+            )}
           </section>
         </div>
       </div>

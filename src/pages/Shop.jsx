@@ -150,12 +150,17 @@ function Shop({ onQuickAdd }) {
         return false;
       }
 
-      if (
-        selectedSubCategory !== 'all' &&
-        (!product.subCategories ||
-          !product.subCategories.includes(selectedSubCategory))
-      ) {
-        return false;
+      if (selectedSubCategory !== 'all') {
+        const subNeedle = selectedSubCategory.toLowerCase();
+        const matchesName = (product.subCategories || []).some(
+          (s) => s.toLowerCase() === subNeedle
+        );
+        const matchesSlug = (product.subCategorySlugs || []).some(
+          (s) => s.toLowerCase() === subNeedle
+        );
+        if (!matchesName && !matchesSlug) {
+          return false;
+        }
       }
 
       if (selectedSizes.length > 0) {
@@ -280,18 +285,22 @@ function Shop({ onQuickAdd }) {
             >
               All {activeCategoryObj.name}
             </button>
-            {activeCategoryObj.subCategories.map((sub) => (
-              <button
-                key={sub}
-                type="button"
-                className={`sub-pill ${
-                  selectedSubCategory === sub ? 'is-active' : ''
-                }`}
-                onClick={() => handleSubCategorySelect(sub)}
-              >
-                {sub}
-              </button>
-            ))}
+            {(activeCategoryObj.subCategories || []).map((sub) => {
+              const subName = typeof sub === 'string' ? sub : sub.name;
+              const subVal = typeof sub === 'string' ? sub : sub.slug || sub.name;
+              const isSelected =
+                selectedSubCategory === subVal || selectedSubCategory === subName;
+              return (
+                <button
+                  key={sub.id || subVal}
+                  type="button"
+                  className={`sub-pill ${isSelected ? 'is-active' : ''}`}
+                  onClick={() => handleSubCategorySelect(subVal)}
+                >
+                  {subName}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

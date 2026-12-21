@@ -70,6 +70,29 @@ export function StoreProvider({ children }) {
     }
   }, [user]);
 
+  useEffect(() => {
+    if (!getCustomerToken()) return;
+    let cancelled = false;
+    apiFetch('/api/account/me')
+      .then((res) => {
+        if (cancelled) return;
+        if (res?.user) {
+          const mergedUser = {
+            ...res.user,
+            savedDeliveryZone: res.savedDeliveryZone || null,
+          };
+          setUser(mergedUser);
+        }
+        if (Array.isArray(res?.wishlistProductIds)) {
+          setWishlist(res.wishlistProductIds);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const showToast = useCallback((msg) => {
     setToastMessage(msg);
   }, []);
@@ -140,6 +163,7 @@ export function StoreProvider({ children }) {
             selectedSize,
             name: product.name,
             slug: product.slug,
+            category: product.category || '',
             imageUrl: resolvedImage,
             image: resolvedImage,
             unitPrice: resolvedPrice,
@@ -276,6 +300,19 @@ export function StoreProvider({ children }) {
     [wishlist]
   );
 
+  const clearWishlist = useCallback(async () => {
+    const previous = [...wishlist];
+    setWishlist([]);
+    showToast('Wishlist cleared');
+    if (getCustomerToken() && previous.length > 0) {
+      await Promise.allSettled(
+        previous.map((pid) =>
+          apiFetch(`/api/account/wishlist/${pid}`, { method: 'DELETE' })
+        )
+      );
+    }
+  }, [wishlist, showToast]);
+
   const login = useCallback((userData, token = null) => {
     if (token) {
       setCustomerSession(token, userData);
@@ -289,18 +326,23 @@ export function StoreProvider({ children }) {
       setUser(userData);
 
       const guestWishlist = readStorage(WISHLIST_KEY, []);
-      if (Array.isArray(guestWishlist) && guestWishlist.length > 0) {
-        try {
+      try {
+        if (Array.isArray(guestWishlist) && guestWishlist.length > 0) {
           const res = await apiFetch('/api/account/wishlist/sync', {
             method: 'POST',
             body: JSON.stringify({ productIds: guestWishlist }),
           });
-          if (Array.isArray(res?.items)) {
-            setWishlist(res.items.map((i) => i.id));
+          if (Array.isArray(res?.wishlistProductIds)) {
+            setWishlist(res.wishlistProductIds);
           }
-        } catch {
-          // ignore sync failure
+        } else {
+          const me = await apiFetch('/api/account/me');
+          if (Array.isArray(me?.wishlistProductIds)) {
+            setWishlist(me.wishlistProductIds);
+          }
         }
+      } catch {
+        // ignore sync failure
       }
     },
     []
@@ -353,6 +395,7 @@ export function StoreProvider({ children }) {
         markUnavailableItems,
         toggleWishlist,
         isInWishlist,
+        clearWishlist,
         applyPromoCode,
         removePromoCode,
         login,

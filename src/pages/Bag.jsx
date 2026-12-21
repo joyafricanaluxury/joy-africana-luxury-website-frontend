@@ -147,12 +147,32 @@ function Bag() {
                             </p>
                           )}
                           <p className="bag-item-unit-price">
-                            {formatNaira(item.price)}
+                            {formatNaira(item.unitPrice ?? item.price)}
                           </p>
+                          {item.inStock === false && (
+                            <span
+                              style={{
+                                display: 'inline-block',
+                                marginTop: '6px',
+                                padding: '3px 8px',
+                                fontSize: '11px',
+                                fontWeight: 600,
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.08em',
+                                backgroundColor: '#F9EFF4',
+                                border: '1px solid #D47A98',
+                                color: '#9e2a4b',
+                              }}
+                            >
+                              Out of Stock
+                            </span>
+                          )}
                         </div>
 
                         <p className="bag-item-subtotal">
-                          {formatNaira(item.price * item.quantity)}
+                          {formatNaira(
+                            (item.unitPrice ?? item.price) * item.quantity
+                          )}
                         </p>
                       </div>
 
@@ -161,7 +181,14 @@ function Bag() {
                           <button
                             type="button"
                             aria-label="Decrease quantity"
-                            onClick={() => updateQuantity(idx, -1)}
+                            onClick={() =>
+                              updateQuantity(
+                                item.productId || item.id,
+                                item.colourName ?? item.selectedColor ?? null,
+                                item.sizeLabel ?? item.selectedSize ?? null,
+                                item.quantity - 1
+                              )
+                            }
                           >
                             <Minus size={13} strokeWidth={1.5} />
                           </button>
@@ -169,7 +196,14 @@ function Bag() {
                           <button
                             type="button"
                             aria-label="Increase quantity"
-                            onClick={() => updateQuantity(idx, 1)}
+                            onClick={() =>
+                              updateQuantity(
+                                item.productId || item.id,
+                                item.colourName ?? item.selectedColor ?? null,
+                                item.sizeLabel ?? item.selectedSize ?? null,
+                                item.quantity + 1
+                              )
+                            }
                           >
                             <Plus size={13} strokeWidth={1.5} />
                           </button>
@@ -178,7 +212,13 @@ function Bag() {
                         <button
                           type="button"
                           className="bag-remove-btn"
-                          onClick={() => removeFromCart(idx)}
+                          onClick={() =>
+                            removeFromCart(
+                              item.productId || item.id,
+                              item.colourName ?? item.selectedColor ?? null,
+                              item.sizeLabel ?? item.selectedSize ?? null
+                            )
+                          }
                         >
                           <Trash2 size={13} strokeWidth={1.5} />
                           <span>Remove</span>
@@ -216,9 +256,23 @@ function Bag() {
                   Delivery fee &amp; estimated delivery calculated at checkout
                 </p>
 
-                <Link to="/checkout" className="btn btn-primary bag-checkout-btn">
-                  Proceed to Checkout
-                </Link>
+                {hasOutOfStock ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="btn btn-primary bag-checkout-btn"
+                    style={{ opacity: 0.5, cursor: 'not-allowed', width: '100%' }}
+                  >
+                    Proceed to Checkout
+                  </button>
+                ) : (
+                  <Link
+                    to="/checkout"
+                    className="btn btn-primary bag-checkout-btn"
+                  >
+                    Proceed to Checkout
+                  </Link>
+                )}
 
                 <div className="bag-continue-wrap">
                   <Link to="/shop" className="bag-continue-link">

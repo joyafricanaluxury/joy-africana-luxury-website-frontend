@@ -1,37 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { apiFetch } from '../services/api';
+import { GOOGLE_CLIENT_ID } from '../config/env';
 import OtpCodeInput from '../components/OtpCodeInput';
 import './Auth.css';
-
-function GoogleIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
-      />
-    </svg>
-  );
-}
 
 function Register() {
   const { loginWithToken, showToast } = useStore();
   const navigate = useNavigate();
+  const googleBtnRef = useRef(null);
 
   const [step, setStep] = useState('form'); // 'form' | 'otp'
   const [fullName, setFullName] = useState('');
@@ -45,9 +24,74 @@ function Register() {
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const handleGoogle = () => {
-    setErrorMsg('Google Sign-In requires Google Identity SDK.');
-  };
+  useEffect(() => {
+    if (step !== 'form') return;
+
+    const handleCredentialResponse = async (response) => {
+      if (!response?.credential) {
+        setErrorMsg('Google sign-in did not return a valid credential.');
+        return;
+      }
+      setErrorMsg('');
+      setSubmitting(true);
+      try {
+        const res = await apiFetch('/api/auth/google', {
+          method: 'POST',
+          body: JSON.stringify({ idToken: response.credential }),
+        });
+        const userObj = res?.user || res?.customer;
+        if (res?.token && userObj) {
+          await loginWithToken(res.token, userObj);
+          showToast('Welcome to Joy Africana Luxury');
+          navigate('/account', { replace: true });
+        } else {
+          setErrorMsg('Unexpected response from server.');
+        }
+      } catch (err) {
+        window.google?.accounts?.id?.disableAutoSelect();
+        setErrorMsg(err.message || 'Google sign-in failed.');
+      } finally {
+        setSubmitting(false);
+      }
+    };
+
+    const initGoogle = () => {
+      if (!window.google?.accounts?.id || !googleBtnRef.current) return;
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleCredentialResponse,
+        auto_select: false,
+      });
+      googleBtnRef.current.innerHTML = '';
+      window.google.accounts.id.renderButton(googleBtnRef.current, {
+        theme: 'outline',
+        size: 'large',
+        width: 320,
+        text: 'continue_with',
+        shape: 'rectangular',
+      });
+    };
+
+    if (window.google?.accounts?.id) {
+      initGoogle();
+      return;
+    }
+
+    const existing = document.querySelector(
+      'script[src="https://accounts.google.com/gsi/client"]'
+    );
+    if (existing) {
+      existing.addEventListener('load', initGoogle);
+      return () => existing.removeEventListener('load', initGoogle);
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = initGoogle;
+    document.head.appendChild(script);
+  }, [step, loginWithToken, showToast, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -82,7 +126,7 @@ function Register() {
       } else if (res?.token && res?.user) {
         await loginWithToken(res.token, res.user);
         showToast('Welcome to Joy Africana Luxury');
-        navigate('/account');
+        navigate('/account', { replace: true });
       } else {
         setErrorMsg('Unexpected response from server.');
       }
@@ -112,7 +156,7 @@ function Register() {
       if (res?.token && res?.user) {
         await loginWithToken(res.token, res.user);
         showToast('Welcome to Joy Africana Luxury');
-        navigate('/account');
+        navigate('/account', { replace: true });
       } else {
         setErrorMsg('Unexpected response from server.');
       }
@@ -137,7 +181,7 @@ function Register() {
 
           <form className="auth-form" onSubmit={handleVerifyOtp}>
             {errorMsg && (
-              <p className="auth-error" role="alert">
+              <p className="auth-error-msg" role="alert">
                 {errorMsg}
               </p>
             )}
@@ -158,10 +202,11 @@ function Register() {
             </button>
           </form>
 
-          <p className="auth-footer-text" style={{ marginTop: '16px' }}>
+          <p className="auth-footer-prompt">
             Entered the wrong email?{' '}
             <button
               type="button"
+              className="auth-footer-link"
               onClick={() => {
                 setStep('form');
                 setErrorMsg('');
@@ -170,8 +215,6 @@ function Register() {
                 background: 'none',
                 border: 'none',
                 padding: 0,
-                color: '#261129',
-                textDecoration: 'underline',
                 cursor: 'pointer',
                 font: 'inherit',
               }}
@@ -194,14 +237,16 @@ function Register() {
           </p>
         </header>
 
-        <button
-          type="button"
-          className="google-auth-btn"
-          onClick={handleGoogle}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            width: '100%',
+            overflow: 'hidden',
+          }}
         >
-          <GoogleIcon />
-          <span>Continue with Google</span>
-        </button>
+          <div ref={googleBtnRef} />
+        </div>
 
         <div className="auth-divider">
           <span>OR</span>
@@ -239,15 +284,27 @@ function Register() {
           </div>
 
           <div className="auth-field">
+            <label htmlFor="reg-phone">Phone Number (Optional)</label>
+            <input
+              id="reg-phone"
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+234 800 000 0000"
+            />
+          </div>
+
+          <div className="auth-field">
             <label htmlFor="reg-password">Password</label>
             <div className="auth-input-wrap">
               <input
                 id="reg-password"
                 type={showPassword ? 'text' : 'password'}
                 required
+                minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Create a password"
+                placeholder="Minimum 8 characters"
               />
               <button
                 type="button"
@@ -266,14 +323,19 @@ function Register() {
               id="reg-confirm"
               type={showPassword ? 'text' : 'password'}
               required
+              minLength={8}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Re-enter your password"
             />
           </div>
 
-          <button type="submit" className="btn btn-primary auth-submit-btn">
-            Create Account
+          <button
+            type="submit"
+            className="btn btn-primary auth-submit-btn"
+            disabled={submitting}
+          >
+            {submitting ? 'Sending Verification Code…' : 'Create Account'}
           </button>
         </form>
 

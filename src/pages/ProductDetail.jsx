@@ -1,102 +1,74 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Heart, Minus, Plus, ChevronDown } from 'lucide-react';
-import { apiFetch, formatNaira, mapProductSummary, resolveImageUrl } from '../services/api';
+import {
+  apiFetch,
+  formatNaira,
+  mapProductSummary,
+  resolveImageUrl,
+} from '../services/api';
 import { useStore } from '../context/StoreContext';
 import ProductCard from '../components/ProductCard';
 import './ProductDetail.css';
-
-function resolveVariant(product, selectedColor, selectedSize) {
-  const basePrice = product.fallbackPrice ?? product.price;
-  const baseStock = product.defaultInStock !== false;
-  const variants = product.variants;
-  const vp = product.variantPrices;
-
-  let price = basePrice;
-  let inStock = baseStock;
-
-  const keys = [];
-  if (selectedColor && selectedSize) keys.push(`${selectedColor}|${selectedSize}`);
-  if (selectedColor) keys.push(selectedColor);
-  if (selectedSize) keys.push(selectedSize);
-
-  for (const k of keys) {
-    if (variants && variants[k]) {
-      if (variants[k].price != null) price = variants[k].price;
-      if (variants[k].inStock !== undefined) inStock = variants[k].inStock;
-      break;
-    }
-    if (vp && vp[k] != null) {
-      price = vp[k];
-      break;
-    }
-  }
-
-  return { price, inStock };
-}
 
 function ProductDetail() {
   const { slug, id } = useParams();
   const lookup = slug || id;
   const [product, setProduct] = useState(null);
-  const [relatedProducts, setRelatedProducts] = useState([]);
+  const [completeTheLook, setCompleteTheLook] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const { addToCart, isInWishlist, toggleWishlist } = useStore();
   const wishlisted = product ? isInWishlist(product.id) : false;
 
+  const [activeImgIdx, setActiveImgIdx] = useState(0);
+  const [selectedColorId, setSelectedColorId] = useState(null);
+  const [selectedSizeId, setSelectedSizeId] = useState(null);
+  const [quantity, setQuantity] = useState(1);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [openAccordion, setOpenAccordion] = useState('details');
+  const touchStartX = useRef(null);
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    apiFetch(`/api/products/${lookup}`)
+    apiFetch(`/api/products/${encodeURIComponent(lookup)}`)
       .then((res) => {
-        if (cancelled || !res?.product) return;
-        const p = res.product;
-        const images = (p.defaultImages || []).map(resolveImageUrl);
-        const colors = (p.colours || []).map((c) => ({
+        if (cancelled || !res?.id) {
+          if (!cancelled) setProduct(null);
+          return;
+        }
+        const images = (res.defaultImages || []).map(resolveImageUrl);
+        const colors = (res.colours || []).map((c) => ({
           id: c.id,
           name: c.name,
           hex: c.hex,
           image: c.imageUrl ? resolveImageUrl(c.imageUrl) : undefined,
         }));
-        const sizes = (p.sizes || []).map((s) => (typeof s === 'string' ? s : s.sizeLabel));
-        const sizeObjMap = {};
-        (p.sizes || []).forEach((s) => {
-          if (typeof s !== 'string') sizeObjMap[s.sizeLabel] = s.id;
-        });
-
-        const variantMap = {};
-        (p.variants || []).forEach((v) => {
-          const key =
-            v.colourName && v.sizeLabel
-              ? `${v.colourName}|${v.sizeLabel}`
-              : v.colourName || v.sizeLabel || '';
-          if (key) {
-            variantMap[key] = {
-              id: v.id,
-              colourId: v.colourId,
-              sizeId: v.sizeId,
-              price: v.resolvedPrice ?? v.priceOverride ?? p.fallbackPrice,
-              inStock: v.inStock,
-            };
-          }
-        });
+        const sizes = (res.sizes || []).map((s) => ({
+          id: s.id,
+          label: s.label || s.sizeLabel || '',
+        }));
 
         setProduct({
-          ...p,
-          price: p.fallbackPrice,
+          ...res,
+          price: Number(res.fallbackPrice ?? 0),
+          fallbackPrice: Number(res.fallbackPrice ?? 0),
           images,
           image: images[0] || '',
           colors,
           sizes,
-          sizeObjMap,
-          variants: variantMap,
-          category: p.category?.name || '',
-          categorySlug: p.category?.slug || '',
-          subCategories: (p.subCategories || []).map((s) => s.name),
-          details: p.detailsAndCare ? p.detailsAndCare.split('\n').filter(Boolean) : [],
+          variants: res.variants || [],
+          category: res.category?.name || '',
+          categorySlug: res.category?.slug || '',
+          subCategories: res.subCategories || [],
         });
-        setRelatedProducts((res.relatedProducts || []).map(mapProductSummary));
+
+        setActiveImgIdx(0);
+        setSelectedColorId(colors[0]?.id || null);
+        setSelectedSizeId(null);
+        setQuantity(1);
+        setErrorMsg('');
       })
       .catch(() => {
         if (!cancelled) setProduct(null);
@@ -104,6 +76,18 @@ function ProductDetail() {
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+
+    apiFetch('/api/products?limit=8')
+      .then((res) => {
+        if (!cancelled) {
+          const mapped = (res?.items || [])
+            .map(mapProductSummary)
+            .filter((p) => p.slug !== lookup && p.id !== lookup)
+            .slice(0, 4);
+          setCompleteTheLook(mapped);
+        }
+      })
+      .catch(() => {});
 
     return () => {
       cancelled = true;
@@ -124,33 +108,76 @@ function ProductDetail() {
     return Array.from(new Set([...base, ...colorImgs]));
   }, [product]);
 
-  const [activeImgIdx, setActiveImgIdx] = useState(0);
-  const [selectedColor, setSelectedColor] = useState(null);
-  const [selectedSize, setSelectedSize] = useState(null);
-  const [quantity, setQuantity] = useState(1);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [openAccordion, setOpenAccordion] = useState('details');
-  const touchStartX = useRef(null);
+  if (loading) {
+    return (
+      <main className="pdp-page">
+        <div
+          className="container"
+          style={{ textAlign: 'center', padding: '96px 16px', color: '#634D66' }}
+        >
+          Loading piece…
+        </div>
+      </main>
+    );
+  }
 
-  useEffect(() => {
-    setActiveImgIdx(0);
-    setSelectedColor(product.colors?.[0]?.name || null);
-    setSelectedSize(null);
-    setQuantity(1);
-    setErrorMsg('');
-  }, [product]);
+  if (!product) {
+    return (
+      <main className="pdp-page">
+        <div
+          className="container"
+          style={{ textAlign: 'center', padding: '96px 16px' }}
+        >
+          <h1 className="pdp-title" style={{ marginBottom: '12px' }}>
+            Piece Not Found
+          </h1>
+          <p className="pdp-description" style={{ marginBottom: '24px' }}>
+            This item may no longer be available. Explore our current collection.
+          </p>
+          <Link to="/shop" className="btn btn-primary">
+            Explore Collection
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
-  const hasColors = Array.isArray(product.colors) && product.colors.length > 0;
-  const hasSizes = Array.isArray(product.sizes) && product.sizes.length > 0;
+  const hasColors = product.colors.length > 0;
+  const hasSizes = product.sizes.length > 0;
+  const selectedColorObj =
+    product.colors.find((c) => c.id === selectedColorId) || null;
+  const selectedSizeObj =
+    product.sizes.find((s) => s.id === selectedSizeId) || null;
+
+  const matchedVariant =
+    product.variants.length > 0
+      ? product.variants.find(
+          (v) =>
+            (v.colourId ?? null) === (selectedColorId ?? null) &&
+            (v.sizeId ?? null) === (selectedSizeId ?? null)
+        ) ||
+        (hasSizes && !selectedSizeId
+          ? product.variants.find(
+              (v) => (v.colourId ?? null) === (selectedColorId ?? null)
+            )
+          : null)
+      : null;
+
+  const activePrice = matchedVariant
+    ? Number(matchedVariant.resolvedPrice ?? product.fallbackPrice)
+    : product.fallbackPrice;
+
+  const activeInStock =
+    product.variants.length > 0
+      ? matchedVariant
+        ? matchedVariant.inStock !== false
+        : product.inStock !== false
+      : product.defaultInStock !== false;
+
   const firstSub = product.subCategories?.[0] || null;
-  const { price: activePrice, inStock: activeInStock } = resolveVariant(
-    product,
-    selectedColor,
-    selectedSize
-  );
 
   const handleSelectColor = (color) => {
-    setSelectedColor(color.name);
+    setSelectedColorId(color.id);
     setErrorMsg('');
     if (color.image) {
       const idx = galleryImages.indexOf(color.image);
@@ -159,27 +186,30 @@ function ProductDetail() {
   };
 
   const handleAddToBag = () => {
-    if (hasSizes && !selectedSize) {
+    if (hasSizes && !selectedSizeObj) {
       setErrorMsg('Please select a size before adding to your bag.');
       return;
     }
-    if (hasColors && !selectedColor) {
+    if (hasColors && !selectedColorObj) {
       setErrorMsg('Please select a color before adding to your bag.');
       return;
     }
+    if (!activeInStock) {
+      setErrorMsg('This selection is currently out of stock.');
+      return;
+    }
     setErrorMsg('');
-    addToCart(
-      {
-        ...product,
-        price: activePrice,
-        image: galleryImages[activeImgIdx] || product.image,
-      },
-      {
-        quantity,
-        selectedColor,
-        selectedSize,
-      }
-    );
+    addToCart(product, {
+      quantity,
+      selectedColor: selectedColorObj?.name || null,
+      selectedSize: selectedSizeObj?.label || null,
+      colourId: selectedColorObj?.id || null,
+      colourHex: selectedColorObj?.hex || null,
+      sizeId: selectedSizeObj?.id || null,
+      variantId: matchedVariant?.id || null,
+      unitPrice: activePrice,
+      imageUrl: selectedColorObj?.image || galleryImages[activeImgIdx] || product.image,
+    });
   };
 
   const handleTouchStart = (e) => {
@@ -199,10 +229,6 @@ function ProductDetail() {
     touchStartX.current = null;
   };
 
-  const completeTheLook = PRODUCTS.filter(
-    (p) => p.categorySlug !== product.categorySlug
-  ).slice(0, 4);
-
   const isBodyGlue = product.categorySlug === 'body-glue';
 
   return (
@@ -220,10 +246,10 @@ function ProductDetail() {
               <span aria-hidden="true">/</span>
               <Link
                 to={`/shop?category=${product.categorySlug}&sub=${encodeURIComponent(
-                  firstSub
+                  firstSub.slug || firstSub.name
                 )}`}
               >
-                {firstSub}
+                {firstSub.name}
               </Link>
             </>
           )}
@@ -241,7 +267,7 @@ function ProductDetail() {
               onTouchEnd={handleTouchEnd}
             >
               <img
-                src={galleryImages[activeImgIdx]}
+                src={galleryImages[activeImgIdx] || product.image}
                 alt={product.name}
                 className="pdp-main-image"
               />
@@ -277,13 +303,13 @@ function ProductDetail() {
               </Link>
               {product.subCategories?.map((sub) => (
                 <Link
-                  key={sub}
+                  key={sub.id || sub.name}
                   to={`/shop?category=${product.categorySlug}&sub=${encodeURIComponent(
-                    sub
+                    sub.slug || sub.name
                   )}`}
                   className="pdp-badge"
                 >
-                  {sub}
+                  {sub.name}
                 </Link>
               ))}
             </div>
@@ -302,15 +328,15 @@ function ProductDetail() {
               <div className="pdp-option-group">
                 <div className="pdp-option-header">
                   <span className="pdp-option-label">
-                    Color: <strong>{selectedColor}</strong>
+                    Color: <strong>{selectedColorObj?.name || ''}</strong>
                   </span>
                 </div>
                 <div className="pdp-swatches">
                   {product.colors.map((color) => {
-                    const isActive = selectedColor === color.name;
+                    const isActive = selectedColorId === color.id;
                     return (
                       <button
-                        key={color.name}
+                        key={color.id || color.name}
                         type="button"
                         className={`pdp-swatch ${isActive ? 'is-active' : ''}`}
                         style={{ backgroundColor: color.hex }}
@@ -330,23 +356,24 @@ function ProductDetail() {
               <div className="pdp-option-group">
                 <div className="pdp-option-header">
                   <span className="pdp-option-label">
-                    Size: <strong>{selectedSize || 'Select a size'}</strong>
+                    Size:{' '}
+                    <strong>{selectedSizeObj?.label || 'Select a size'}</strong>
                   </span>
                 </div>
                 <div className="pdp-sizes">
                   {product.sizes.map((size) => (
                     <button
-                      key={size}
+                      key={size.id || size.label}
                       type="button"
                       className={`pdp-size-btn ${
-                        selectedSize === size ? 'is-selected' : ''
+                        selectedSizeId === size.id ? 'is-selected' : ''
                       }`}
                       onClick={() => {
-                        setSelectedSize(size);
+                        setSelectedSizeId(size.id);
                         setErrorMsg('');
                       }}
                     >
-                      {size}
+                      {size.label}
                     </button>
                   ))}
                 </div>
@@ -391,7 +418,9 @@ function ProductDetail() {
               <button
                 type="button"
                 className={`pdp-wishlist-btn ${wishlisted ? 'is-active' : ''}`}
-                aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                aria-label={
+                  wishlisted ? 'Remove from wishlist' : 'Save to wishlist'
+                }
                 onClick={() => toggleWishlist(product.id)}
               >
                 <Heart
@@ -424,19 +453,20 @@ function ProductDetail() {
                 </button>
                 {openAccordion === 'details' && (
                   <div className="pdp-accordion-body">
-                    {isBodyGlue ? (
+                    {product.detailsAndCare ? (
+                      <p style={{ whiteSpace: 'pre-line' }}>
+                        {product.detailsAndCare}
+                      </p>
+                    ) : isBodyGlue ? (
                       <p>
                         Skin-safe, latex-free waterproof formula engineered for
-                        all-day hold without residue. Apply a thin layer to
-                        clean, dry skin, press fabric gently for 10 seconds, and
-                        remove effortlessly with warm water or mild cleanser.
+                        all-day hold without residue.
                       </p>
                     ) : (
                       <p>
-                        Crafted with attention to silhouette, drape, and
-                        tactile luxury. Store in your signature Joy Africana
-                        Luxury dust bag or garment cover; dry clean or spot
-                        clean with a soft cloth as appropriate.
+                        Crafted with attention to silhouette, drape, and tactile
+                        luxury. Store in your signature Joy Africana Luxury dust
+                        bag or garment cover.
                       </p>
                     )}
                   </div>
@@ -491,8 +521,7 @@ function ProductDetail() {
                 {openAccordion === 'shipping' && (
                   <div className="pdp-accordion-body">
                     <p>
-                      Complimentary delivery on qualifying orders. Express
-                      nationwide and international dispatch available. Read our{' '}
+                      Doorstep delivery and store pickup available. Read our{' '}
                       <Link to="/shipping-policy" className="pdp-inline-link">
                         Shipping Policy
                       </Link>{' '}
@@ -510,17 +539,19 @@ function ProductDetail() {
         </div>
 
         {/* Complete the Look Cross-Sell Section */}
-        <section className="pdp-cross-sell">
-          <div className="section-header">
-            <span className="label-uppercase">Styled Together</span>
-            <h2>Complete the Look</h2>
-          </div>
-          <div className="pdp-cross-sell-grid">
-            {completeTheLook.map((item) => (
-              <ProductCard key={item.id} product={item} />
-            ))}
-          </div>
-        </section>
+        {completeTheLook.length > 0 && (
+          <section className="pdp-cross-sell">
+            <div className="section-header">
+              <span className="label-uppercase">Styled Together</span>
+              <h2>Complete the Look</h2>
+            </div>
+            <div className="pdp-cross-sell-grid">
+              {completeTheLook.map((item) => (
+                <ProductCard key={item.id} product={item} />
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </main>
   );

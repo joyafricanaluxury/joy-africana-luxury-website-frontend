@@ -159,6 +159,20 @@ function Contact() {
                 </div>
               ) : (
                 <form className="contact-form" onSubmit={handleSubmit}>
+                  {errorMsg && (
+                    <p
+                      role="alert"
+                      style={{
+                        fontSize: '12px',
+                        padding: '10px 12px',
+                        backgroundColor: '#FDF2F5',
+                        border: '1px solid #D47A98',
+                        color: '#B42352',
+                      }}
+                    >
+                      {errorMsg}
+                    </p>
+                  )}
                   <div className="contact-field">
                     <label htmlFor="cnt-name">Full Name *</label>
                     <input
@@ -223,8 +237,12 @@ function Contact() {
                     />
                   </div>
 
-                  <button type="submit" className="btn btn-primary contact-submit-btn">
-                    Send Message
+                  <button
+                    type="submit"
+                    className="btn btn-primary contact-submit-btn"
+                    disabled={submitting}
+                  >
+                    {submitting ? 'Sending…' : 'Send Message'}
                   </button>
                 </form>
               )}

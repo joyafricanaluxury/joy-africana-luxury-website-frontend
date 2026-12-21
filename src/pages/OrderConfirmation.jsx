@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { apiFetch, formatNaira } from '../services/api';
+import { useStoreBootstrap } from '../context/StoreBootstrapContext';
+import { apiFetch, formatNaira, resolveImageUrl } from '../services/api';
 import './OrderConfirmation.css';
 
 function OrderConfirmation() {
   const [searchParams] = useSearchParams();
   const reference = searchParams.get('reference') || searchParams.get('trxref');
   const { clearCart } = useStore();
+  const { storeSettings } = useStoreBootstrap();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(Boolean(reference));
   const [verificationFailed, setVerificationFailed] = useState(false);
@@ -19,31 +21,51 @@ function OrderConfirmation() {
       return;
     }
     let cancelled = false;
-    apiFetch(`/api/checkout/verify/${reference}`)
+    apiFetch(`/api/checkout/verify/${encodeURIComponent(reference)}`)
       .then((res) => {
         if (cancelled) return;
-        if (res?.order) {
-          const o = res.order;
+        const o = res?.order || res;
+        if (o && o.orderNumber) {
+          const items = res?.items || o.items || [];
           setOrder({
-            ...o,
+            id: o.id,
+            orderNumber: o.orderNumber,
             date: o.createdAt,
-            total: o.totalAmount,
+            subtotal: Number(o.subtotal ?? 0),
+            deliveryFee: Number(o.deliveryFee ?? 0),
+            total: Number(o.totalAmount ?? 0),
+            deliveryMethod:
+              o.deliveryMethod === 'pickup'
+                ? 'Pick Up at the Store'
+                : 'Doorstep Delivery',
+            estimatedDelivery:
+              o.deliveryMethod === 'pickup'
+                ? 'Ready for Store Pickup'
+                : 'Doorstep Delivery',
+            paymentMethod: o.paymentGateway || 'Paystack',
+            customer: {
+              fullName: o.customerName,
+              email: o.customerEmail,
+              phone: o.customerPhone,
+            },
             shippingAddress:
               o.deliveryMethod === 'doorstep'
                 ? {
-                    streetAddress: o.shippingStreetAddress,
-                    region: o.shippingRegion,
-                    city: o.shippingCity,
-                    state: o.shippingState,
-                    country: o.shippingCountry,
+                    streetAddress: o.shippingStreetAddress || '',
+                    region: o.shippingRegion || '',
+                    city: o.shippingCity || '',
+                    state: o.shippingState || '',
+                    country: o.shippingCountry || '',
+                    notes: o.deliveryNotes || '',
                   }
                 : null,
-            items: (res.items || []).map((it) => ({
+            items: items.map((it) => ({
               id: it.id,
               name: it.productNameSnapshot,
               selectedColor: it.colourNameSnapshot,
               selectedSize: it.sizeLabelSnapshot,
-              price: it.unitPriceSnapshot,
+              image: resolveImageUrl(it.imageUrlSnapshot || ''),
+              price: Number(it.unitPriceSnapshot ?? 0),
               quantity: it.quantity,
             })),
           });
@@ -97,7 +119,8 @@ function OrderConfirmation() {
         <div className="container confirm-empty">
           <h1 className="confirm-title">Payment Not Completed</h1>
           <p className="confirm-subcopy">
-            Your payment was not completed. Your items are still saved in your bag.
+            Your payment was not completed. Your items are still saved in your
+            bag.
           </p>
           <Link to="/checkout" className="btn btn-primary">
             Return to Checkout
@@ -123,6 +146,10 @@ function OrderConfirmation() {
     );
   }
 
+  const pickupAddress =
+    storeSettings?.pickupAddress ||
+    'Mercigold Plaza, opposite Jedo Housing Estate, Lugbe, Airport Road, Abuja, Nigeria';
+
   return (
     <main className="confirm-page">
       <div className="container confirm-container">
@@ -137,12 +164,11 @@ function OrderConfirmation() {
           <h1 className="confirm-title">Thank You for Your Order</h1>
           <p className="confirm-subcopy">
             A confirmation has been sent to{' '}
-            <strong>{order.customer.email}</strong>. Estimated delivery:{' '}
-            <strong>{order.estimatedDelivery || '1–2 Business Days'}</strong>.
+            <strong>{order.customer.email}</strong>.
           </p>
         </section>
 
-        {/* Itemized Receipt & Abuja Delivery Summary */}
+        {/* Itemized Receipt & Delivery Summary */}
         <section className="confirm-receipt">
           <div className="confirm-meta-grid">
             <div className="confirm-meta-box">
@@ -152,22 +178,24 @@ function OrderConfirmation() {
               <p>{order.customer.phone}</p>
             </div>
             <div className="confirm-meta-box">
-              <h3>{order.deliveryMethod || 'Doorstep Delivery'}</h3>
+              <h3>{order.deliveryMethod}</h3>
               {order.deliveryMethod === 'Pick Up at the Store' ||
               !order.shippingAddress ? (
                 <>
-                  <p>Collect directly from our store (Free)</p>
-                  <p>
-                    Mercigold Plaza, opposite Jedo Housing Estate, Lugbe,
-                    Airport Road, Abuja, Nigeria
-                  </p>
+                  <p>Collect directly from our store</p>
+                  <p>{pickupAddress}</p>
                 </>
               ) : (
                 <>
                   <p>{order.shippingAddress.streetAddress}</p>
                   <p>
-                    {order.shippingAddress.region}, {order.shippingAddress.city},{' '}
-                    {order.shippingAddress.state}
+                    {[
+                      order.shippingAddress.region,
+                      order.shippingAddress.city,
+                      order.shippingAddress.state,
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
                   </p>
                   <p>{order.shippingAddress.country}</p>
                   {order.shippingAddress.notes && (
@@ -180,14 +208,14 @@ function OrderConfirmation() {
             </div>
             <div className="confirm-meta-box">
               <h3>Payment</h3>
-              <p>Paid via {order.paymentMethod || 'Payment Gateway'}</p>
+              <p>Paid via Paystack</p>
             </div>
           </div>
 
           <div className="confirm-items">
             <h2 className="confirm-items-heading">Items Ordered</h2>
             {order.items.map((item, idx) => (
-              <div key={idx} className="confirm-item-row">
+              <div key={item.id || idx} className="confirm-item-row">
                 <div className="confirm-item-thumb">
                   <img src={item.image} alt={item.name} />
                 </div>
@@ -226,11 +254,11 @@ function OrderConfirmation() {
           </div>
 
           <div className="confirm-actions">
-            <Link to="/orders" className="btn btn-primary">
-              View My Orders
-            </Link>
-            <Link to="/shop" className="btn btn-outline">
+            <Link to="/shop" className="btn btn-primary">
               Continue Shopping
+            </Link>
+            <Link to="/orders" className="btn btn-outline">
+              View My Orders
             </Link>
           </div>
         </section>

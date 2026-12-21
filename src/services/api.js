@@ -90,9 +90,16 @@ export async function apiFetch(path, options = {}) {
 
 export function mapProductSummary(p) {
   const images = (p.defaultImages || p.images || []).map(resolveImageUrl);
+  const rawSizes = p.sizes || [];
+  const sizeObjects = rawSizes.map((s) =>
+    typeof s === 'string' ? { id: null, label: s } : { id: s.id || null, label: s.label || s.sizeLabel || '' }
+  );
+  const sizes = sizeObjects.map((s) => s.label).filter(Boolean);
+  const rawSubs = p.subCategories || [];
+
   return {
     ...p,
-    price: Number(p.fallbackPrice ?? p.price ?? 0),
+    price: Number(p.minPrice ?? p.fallbackPrice ?? p.price ?? 0),
     fallbackPrice: Number(p.fallbackPrice ?? p.price ?? 0),
     images,
     image: images[0] || '',
@@ -100,11 +107,11 @@ export function mapProductSummary(p) {
       ...c,
       image: c.imageUrl ? resolveImageUrl(c.imageUrl) : undefined,
     })),
-    sizes: p.sizes || [],
+    sizes,
+    sizeObjects,
     category: p.category?.name || p.category || '',
     categorySlug: p.category?.slug || p.categorySlug || '',
-    subCategories: (p.subCategories || []).map((s) =>
-      typeof s === 'string' ? s : s.name
-    ),
+    subCategories: rawSubs.map((s) => (typeof s === 'string' ? s : s.name)),
+    subCategorySlugs: rawSubs.map((s) => (typeof s === 'string' ? s : s.slug)),
   };
 }

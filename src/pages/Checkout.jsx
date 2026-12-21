@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { useStoreBootstrap } from '../context/StoreBootstrapContext';
@@ -22,15 +22,105 @@ function Checkout() {
   const [email, setEmail] = useState(() => user?.email || '');
   const [phone, setPhone] = useState(() => user?.phone || '');
   const [deliveryMethod, setDeliveryMethod] = useState('doorstep');
-  const [country] = useState('Nigeria');
-  const [stateName] = useState('FCT (Abuja)');
-  const [city] = useState('Abuja');
-  const [region, setRegion] = useState(() => user?.address?.region || '');
+
+  const [country, setCountry] = useState('');
+  const [stateName, setStateName] = useState('');
+  const [city, setCity] = useState('');
+  const [selectedZoneId, setSelectedZoneId] = useState(
+    () => user?.savedDeliveryZoneId || user?.savedDeliveryZone?.id || ''
+  );
   const [streetAddress, setStreetAddress] = useState(
-    () => user?.address?.streetAddress || ''
+    () => user?.savedStreetAddress || user?.address?.streetAddress || ''
   );
   const [notes, setNotes] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Prefill contact and saved address when user hydrates
+  useEffect(() => {
+    if (!user) return;
+    setFullName((prev) => prev || user.name || '');
+    setEmail((prev) => prev || user.email || '');
+    setPhone((prev) => prev || user.phone || '');
+    setStreetAddress(
+      (prev) => prev || user.savedStreetAddress || user.address?.streetAddress || ''
+    );
+    if (user.savedDeliveryZoneId && !selectedZoneId) {
+      setSelectedZoneId(user.savedDeliveryZoneId);
+    }
+  }, [user]);
+
+  // Initialize cascading location dropdowns from live deliveryZones
+  const countries = useMemo(
+    () => Array.from(new Set(deliveryZones.map((z) => z.country))),
+    [deliveryZones]
+  );
+
+  useEffect(() => {
+    if (deliveryZones.length === 0) return;
+    if (selectedZoneId) {
+      const saved = deliveryZones.find((z) => z.id === selectedZoneId);
+      if (saved) {
+        setCountry(saved.country);
+        setStateName(saved.state);
+        setCity(saved.city);
+        return;
+      }
+    }
+    if (!country && countries.length > 0) {
+      const defCountry = countries.includes('Nigeria') ? 'Nigeria' : countries[0];
+      setCountry(defCountry);
+    }
+  }, [deliveryZones, selectedZoneId, country, countries]);
+
+  const states = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          deliveryZones
+            .filter((z) => z.country === country)
+            .map((z) => z.state)
+        )
+      ),
+    [deliveryZones, country]
+  );
+
+  useEffect(() => {
+    if (states.length > 0 && !states.includes(stateName)) {
+      setStateName(states[0]);
+    }
+  }, [states, stateName]);
+
+  const cities = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          deliveryZones
+            .filter((z) => z.country === country && z.state === stateName)
+            .map((z) => z.city)
+        )
+      ),
+    [deliveryZones, country, stateName]
+  );
+
+  useEffect(() => {
+    if (cities.length > 0 && !cities.includes(city)) {
+      setCity(cities[0]);
+    }
+  }, [cities, city]);
+
+  const regions = useMemo(
+    () =>
+      deliveryZones.filter(
+        (z) =>
+          z.country === country && z.state === stateName && z.city === city
+      ),
+    [deliveryZones, country, stateName, city]
+  );
+
+  const selectedZone = useMemo(
+    () => deliveryZones.find((z) => z.id === selectedZoneId) || null,
+    [deliveryZones, selectedZoneId]
+  );
 
   useEffect(() => {
     if (cart.length === 0 && !justSubmitted.current) {
@@ -38,26 +128,34 @@ function Checkout() {
     }
   }, [cart.length, navigate]);
 
+  useEffect(() => {
+    if (storeSettings?.pickupEnabled === false && deliveryMethod === 'pickup') {
+      setDeliveryMethod('doorstep');
+    }
+  }, [storeSettings?.pickupEnabled, deliveryMethod]);
+
   const deliveryFee =
     deliveryMethod === 'pickup'
-      ? 0
-      : region
-      ? region === 'Lugbe'
-        ? 2500
-        : 4000
+      ? Number(storeSettings?.pickupFee ?? 0)
+      : selectedZone
+      ? Number(selectedZone.fee)
       : null;
 
   const finalTotal = subtotal + (deliveryFee || 0);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!fullName.trim() || !email.trim() || !phone.trim()) {
-      setErrorMsg('Please fill in your full name, email address, and phone number.');
+      setErrorMsg(
+        'Please fill in your full name, email address, and phone number.'
+      );
       return;
     }
     if (deliveryMethod === 'doorstep') {
-      if (!region) {
-        setErrorMsg('Please select your Region / Area to calculate delivery fee.');
+      if (!selectedZone) {
+        setErrorMsg(
+          'Please select your Region / Area to calculate delivery fee.'
+        );
         return;
       }
       if (!streetAddress.trim()) {
@@ -66,58 +164,59 @@ function Checkout() {
       }
     }
     setErrorMsg('');
-
-    const randomDigits = Math.floor(1000 + Math.random() * 9000);
-    const orderNumber = `JAL-2026-${randomDigits}`;
-    const newOrder = {
-      id: `${Date.now()}`,
-      orderNumber,
-      date: new Date().toISOString(),
-      status: 'Processing',
-      customer: {
-        fullName: fullName.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-      },
-      deliveryMethod:
-        deliveryMethod === 'pickup'
-          ? 'Pick Up at the Store'
-          : 'Doorstep Delivery',
-      shippingAddress:
-        deliveryMethod === 'pickup'
-          ? null
-          : {
-              country,
-              state: stateName,
-              city,
-              region,
-              streetAddress: streetAddress.trim(),
-              notes: notes.trim(),
-            },
-      estimatedDelivery:
-        deliveryMethod === 'pickup'
-          ? 'Ready for Store Pickup'
-          : '1–2 Business Days',
-      paymentMethod: 'Payment Gateway',
-      items: cart,
-      subtotal,
-      deliveryFee,
-      total: finalTotal,
-    };
+    setSubmitting(true);
 
     try {
-      const existing = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
-      localStorage.setItem(ORDERS_KEY, JSON.stringify([newOrder, ...existing]));
-    } catch {
-      // ignore storage errors
-    }
+      const res = await apiFetch('/api/checkout/initialize', {
+        method: 'POST',
+        body: JSON.stringify({
+          customerName: fullName.trim(),
+          customerEmail: email.trim(),
+          customerPhone: phone.trim(),
+          deliveryMethod: deliveryMethod === 'pickup' ? 'pickup' : 'doorstep',
+          deliveryZoneId:
+            deliveryMethod === 'doorstep' ? selectedZone.id : null,
+          shippingStreetAddress:
+            deliveryMethod === 'doorstep' ? streetAddress.trim() : null,
+          deliveryNotes: notes.trim() || null,
+          callbackUrl: `${window.location.origin}/order-confirmation`,
+          items: cart.map((item) => ({
+            productId: item.productId || item.id,
+            colourId: item.colourId ?? null,
+            sizeId: item.sizeId ?? null,
+            quantity: item.quantity,
+          })),
+        }),
+      });
 
-    justSubmitted.current = true;
-    clearCart();
-    navigate(`/order-confirmation?order=${encodeURIComponent(orderNumber)}`);
+      if (res?.authorizationUrl) {
+        justSubmitted.current = true;
+        window.location.href = res.authorizationUrl;
+      } else {
+        setErrorMsg('Unable to initialize payment. Please try again.');
+        setSubmitting(false);
+      }
+    } catch (err) {
+      if (err.status === 409 && err.code === 'ITEMS_UNAVAILABLE') {
+        markUnavailableItems(err.data?.unavailableItems || []);
+        setBagBannerAlert(
+          'Some items in your bag are out of stock and cannot be purchased.'
+        );
+        navigate('/bag');
+        return;
+      }
+      setErrorMsg(err.message || 'Checkout failed. Please try again.');
+      setSubmitting(false);
+    }
   };
 
   if (cart.length === 0) return null;
+
+  const pickupEnabled = storeSettings?.pickupEnabled !== false;
+  const pickupAddress =
+    storeSettings?.pickupAddress ||
+    'Mercigold Plaza, opposite Jedo Housing Estate, Lugbe, Airport Road, Abuja, Nigeria';
+  const pickupFee = Number(storeSettings?.pickupFee ?? 0);
 
   return (
     <main className="checkout-page">
@@ -148,9 +247,11 @@ function Checkout() {
             <section className="checkout-section">
               <div className="checkout-section-head">
                 <h2>1. Contact Information</h2>
-                <Link to="/login" className="checkout-login-link">
-                  Returning client? Sign in
-                </Link>
+                {!user && (
+                  <Link to="/login" className="checkout-login-link">
+                    Returning client? Sign in
+                  </Link>
+                )}
               </div>
               <div className="checkout-fields">
                 <div className="field-group">
@@ -205,102 +306,155 @@ function Checkout() {
                   }`}
                   onClick={() => setDeliveryMethod('doorstep')}
                 >
-                  <span className="delivery-option-title">Doorstep Delivery</span>
-                  <span className="delivery-option-fee">
-                    Delivered to your doorstep (1–2 Business Days)
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={`delivery-option-card ${
-                    deliveryMethod === 'pickup' ? 'is-selected' : ''
-                  }`}
-                  onClick={() => setDeliveryMethod('pickup')}
-                >
                   <span className="delivery-option-title">
-                    Pick Up at the Store
+                    Doorstep Delivery
                   </span>
                   <span className="delivery-option-fee">
-                    Collect directly from our store (Free)
+                    {selectedZone?.estimatedTimeframe
+                      ? `Estimated: ${selectedZone.estimatedTimeframe}`
+                      : 'Delivered to your doorstep'}
                   </span>
                 </button>
+                {pickupEnabled && (
+                  <button
+                    type="button"
+                    className={`delivery-option-card ${
+                      deliveryMethod === 'pickup' ? 'is-selected' : ''
+                    }`}
+                    onClick={() => setDeliveryMethod('pickup')}
+                  >
+                    <span className="delivery-option-title">
+                      Pick Up at the Store
+                    </span>
+                    <span className="delivery-option-fee">
+                      Collect directly from our store (
+                      {pickupFee === 0 ? 'Free' : formatNaira(pickupFee)})
+                    </span>
+                  </button>
+                )}
               </div>
 
-              {deliveryMethod === 'pickup' ? (
+              {deliveryMethod === 'pickup' && pickupEnabled ? (
                 <div className="pickup-info-box">
                   <strong>Store Pickup Selected</strong> &mdash; Collect your
-                  order at{' '}
-                  <strong>
-                    Mercigold Plaza, opposite Jedo Housing Estate, Lugbe, Airport
-                    Road, Abuja, Nigeria
-                  </strong>
-                  . Readiness updates will be sent once your order is confirmed.
+                  order at <strong>{pickupAddress}</strong>.
+                  {storeSettings?.pickupInstructions
+                    ? ` ${storeSettings.pickupInstructions}`
+                    : ' Readiness updates will be sent once your order is confirmed.'}
                 </div>
               ) : (
                 <div className="checkout-fields" style={{ marginTop: '20px' }}>
-                <div className="field-row-2">
-                  <div className="field-group">
-                    <label htmlFor="chk-country">Country</label>
-                    <select id="chk-country" value={country} disabled>
-                      <option value="Nigeria">Nigeria</option>
-                    </select>
-                  </div>
-                  <div className="field-group">
-                    <label htmlFor="chk-state">State</label>
-                    <select id="chk-state" value={stateName} disabled>
-                      <option value="FCT (Abuja)">FCT (Abuja)</option>
-                    </select>
-                  </div>
-                </div>
+                  {deliveryZones.length === 0 ? (
+                    <p style={{ fontSize: '13px', color: '#634D66' }}>
+                      No active doorstep delivery zones are configured yet.
+                      {pickupEnabled
+                        ? ' Please select Pick Up at the Store or contact us.'
+                        : ' Please contact us for delivery assistance.'}
+                    </p>
+                  ) : (
+                    <>
+                      <div className="field-row-2">
+                        <div className="field-group">
+                          <label htmlFor="chk-country">Country *</label>
+                          <select
+                            id="chk-country"
+                            value={country}
+                            onChange={(e) => {
+                              setCountry(e.target.value);
+                              setSelectedZoneId('');
+                            }}
+                          >
+                            {countries.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="field-group">
+                          <label htmlFor="chk-state">State *</label>
+                          <select
+                            id="chk-state"
+                            value={stateName}
+                            onChange={(e) => {
+                              setStateName(e.target.value);
+                              setSelectedZoneId('');
+                            }}
+                          >
+                            {states.map((s) => (
+                              <option key={s} value={s}>
+                                {s}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
 
-                <div className="field-row-2">
-                  <div className="field-group">
-                    <label htmlFor="chk-city">City</label>
-                    <select id="chk-city" value={city} disabled>
-                      <option value="Abuja">Abuja</option>
-                    </select>
-                  </div>
-                  <div className="field-group">
-                    <label htmlFor="chk-region">Region / LGA / Area *</label>
-                    <select
-                      id="chk-region"
-                      required
-                      value={region}
-                      onChange={(e) => setRegion(e.target.value)}
-                    >
-                      <option value="">Select Region / Area</option>
-                      {ABUJA_REGIONS.map((area) => (
-                        <option key={area} value={area}>
-                          {area}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
+                      <div className="field-row-2">
+                        <div className="field-group">
+                          <label htmlFor="chk-city">City *</label>
+                          <select
+                            id="chk-city"
+                            value={city}
+                            onChange={(e) => {
+                              setCity(e.target.value);
+                              setSelectedZoneId('');
+                            }}
+                          >
+                            {cities.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="field-group">
+                          <label htmlFor="chk-region">
+                            Region / LGA / Area *
+                          </label>
+                          <select
+                            id="chk-region"
+                            required
+                            value={selectedZoneId}
+                            onChange={(e) => setSelectedZoneId(e.target.value)}
+                          >
+                            <option value="">Select Region / Area</option>
+                            {regions.map((z) => (
+                              <option key={z.id} value={z.id}>
+                                {z.region} ({formatNaira(z.fee)})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
 
-                <div className="field-group">
-                  <label htmlFor="chk-street">Street Address *</label>
-                  <input
-                    id="chk-street"
-                    type="text"
-                    required
-                    value={streetAddress}
-                    onChange={(e) => setStreetAddress(e.target.value)}
-                    placeholder="Street name, house/apartment number, estate/landmark"
-                  />
-                </div>
+                      <div className="field-group">
+                        <label htmlFor="chk-street">Street Address *</label>
+                        <input
+                          id="chk-street"
+                          type="text"
+                          required
+                          value={streetAddress}
+                          onChange={(e) => setStreetAddress(e.target.value)}
+                          placeholder="Street name, house/apartment number, estate/landmark"
+                        />
+                      </div>
 
-                <div className="field-group">
-                  <label htmlFor="chk-notes">Delivery Notes (Optional)</label>
-                  <input
-                    id="chk-notes"
-                    type="text"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Gate code or drop-off instructions"
-                  />
+                      <div className="field-group">
+                        <label htmlFor="chk-notes">
+                          Delivery Notes (Optional)
+                        </label>
+                        <input
+                          id="chk-notes"
+                          type="text"
+                          value={notes}
+                          onChange={(e) => setNotes(e.target.value)}
+                          placeholder="Gate code or drop-off instructions"
+                        />
+                      </div>
+                    </>
+                  )}
                 </div>
-              </div>
               )}
             </section>
           </div>
@@ -313,13 +467,13 @@ function Checkout() {
               <div className="checkout-items-scroll">
                 {cart.map((item) => (
                   <div
-                    key={`${item.id}-${item.selectedColor || ''}-${
-                      item.selectedSize || ''
-                    }`}
+                    key={`${item.productId || item.id}-${
+                      item.selectedColor || ''
+                    }-${item.selectedSize || ''}`}
                     className="checkout-item-row"
                   >
                     <div className="checkout-item-thumb">
-                      <img src={item.image} alt={item.name} />
+                      <img src={item.imageUrl || item.image} alt={item.name} />
                     </div>
                     <div className="checkout-item-info">
                       <p className="checkout-item-name">{item.name}</p>
@@ -330,7 +484,9 @@ function Checkout() {
                       </p>
                     </div>
                     <span className="checkout-item-price">
-                      {formatNaira(item.price * item.quantity)}
+                      {formatNaira(
+                        (item.unitPrice ?? item.price) * item.quantity
+                      )}
                     </span>
                   </div>
                 ))}
@@ -340,8 +496,12 @@ function Checkout() {
                 <span>Estimated Delivery:</span>{' '}
                 <strong>
                   {deliveryMethod === 'pickup'
-                    ? 'Pick Up at the Store (Free)'
-                    : '1–2 Business Days (Doorstep Delivery)'}
+                    ? `Pick Up at the Store (${
+                        pickupFee === 0 ? 'Free' : formatNaira(pickupFee)
+                      })`
+                    : selectedZone?.estimatedTimeframe
+                    ? `${selectedZone.estimatedTimeframe} (Doorstep Delivery)`
+                    : 'Select Region / Area'}
                 </strong>
               </div>
 
@@ -369,9 +529,14 @@ function Checkout() {
               <button
                 type="submit"
                 className="btn btn-primary checkout-place-btn"
-                disabled={submitting}
+                disabled={
+                  submitting ||
+                  (deliveryMethod === 'doorstep' && deliveryZones.length === 0)
+                }
               >
-                {submitting ? 'Redirecting to Paystack...' : 'Proceed to Payment'}
+                {submitting
+                  ? 'Redirecting to Paystack...'
+                  : 'Proceed to Payment'}
               </button>
             </div>
           </aside>
