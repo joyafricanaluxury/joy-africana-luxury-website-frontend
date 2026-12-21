@@ -6,8 +6,8 @@ import { useStore } from '../context/StoreContext';
 import './ProductCard.css';
 
 function ProductCard({ product, onQuickAdd }) {
-  const { isWishlisted, toggleWishlist, addToCart } = useStore();
-  const wishlisted = isWishlisted(product.id);
+  const { isInWishlist, toggleWishlist, addToCart } = useStore();
+  const wishlisted = isInWishlist(product.id);
   const [selectedColor, setSelectedColor] = useState(
     product.colors?.[0]?.name || null
   );
