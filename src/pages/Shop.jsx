@@ -83,9 +83,25 @@ function Shop({ onQuickAdd }) {
   }, [selectedCategory, selectedSubCategory, sortBy]);
 
   const availableSubCategories = useMemo(() => {
-    if (activeCategoryObj) return activeCategoryObj.subCategories;
-    return CATEGORIES.flatMap((c) => c.subCategories);
-  }, [activeCategoryObj]);
+    const raw = activeCategoryObj
+      ? activeCategoryObj.subCategories || []
+      : CATEGORIES.flatMap((c) => c.subCategories || []);
+    return raw.map((sub) =>
+      typeof sub === 'string'
+        ? { id: sub, name: sub, slug: sub }
+        : {
+            id: sub.id || sub.slug || sub.name,
+            name: sub.name || String(sub.slug || ''),
+            slug: sub.slug || sub.name || '',
+          }
+    );
+  }, [activeCategoryObj, CATEGORIES]);
+
+  const activeSubCategoryObj = availableSubCategories.find(
+    (s) =>
+      s.slug.toLowerCase() === selectedSubCategory.toLowerCase() ||
+      s.name.toLowerCase() === selectedSubCategory.toLowerCase()
+  );
 
   const handleCategoryTab = (catSlug) => {
     setSelectedCategory(catSlug);
@@ -202,6 +218,7 @@ function Shop({ onQuickAdd }) {
 
     return list;
   }, [
+    liveProducts,
     selectedCategory,
     selectedSubCategory,
     selectedSizes,
@@ -289,7 +306,8 @@ function Shop({ onQuickAdd }) {
               const subName = typeof sub === 'string' ? sub : sub.name;
               const subVal = typeof sub === 'string' ? sub : sub.slug || sub.name;
               const isSelected =
-                selectedSubCategory === subVal || selectedSubCategory === subName;
+                selectedSubCategory.toLowerCase() === subVal.toLowerCase() ||
+                selectedSubCategory.toLowerCase() === subName.toLowerCase();
               return (
                 <button
                   key={sub.id || subVal}
@@ -358,7 +376,10 @@ function Shop({ onQuickAdd }) {
               className="filter-chip"
               onClick={() => handleSubCategorySelect('all')}
             >
-              <span>Sub-Category: {selectedSubCategory}</span>
+              <span>
+                Sub-Category:{' '}
+                {activeSubCategoryObj?.name || selectedSubCategory}
+              </span>
               <X size={12} />
             </button>
           )}
@@ -414,7 +435,11 @@ function Shop({ onQuickAdd }) {
       {/* Product Grid or Empty State */}
       <section className="shop-grid-section">
         <div className="container">
-          {filteredProducts.length > 0 ? (
+          {loading ? (
+            <div className="shop-empty-state">
+              <p className="empty-state-copy">Loading pieces…</p>
+            </div>
+          ) : filteredProducts.length > 0 ? (
             <div className="shop-products-grid">
               {filteredProducts.map((product) => (
                 <ProductCard
@@ -509,18 +534,24 @@ function Shop({ onQuickAdd }) {
               >
                 All Sub-Categories
               </button>
-              {availableSubCategories.map((sub) => (
-                <button
-                  key={sub}
-                  type="button"
-                  className={`filter-option-btn ${
-                    selectedSubCategory === sub ? 'is-selected' : ''
-                  }`}
-                  onClick={() => handleSubCategorySelect(sub)}
-                >
-                  {sub}
-                </button>
-              ))}
+              {availableSubCategories.map((sub) => {
+                const subVal = sub.slug || sub.name;
+                const isSelected =
+                  selectedSubCategory.toLowerCase() === subVal.toLowerCase() ||
+                  selectedSubCategory.toLowerCase() === sub.name.toLowerCase();
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    className={`filter-option-btn ${
+                      isSelected ? 'is-selected' : ''
+                    }`}
+                    onClick={() => handleSubCategorySelect(subVal)}
+                  >
+                    {sub.name}
+                  </button>
+                );
+              })}
             </div>
           </div>
 

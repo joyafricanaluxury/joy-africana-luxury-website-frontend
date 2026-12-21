@@ -4,6 +4,7 @@ import { StoreBootstrapProvider } from './context/StoreBootstrapContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
+import ErrorBoundary from './components/ErrorBoundary';
 import Home from './pages/Home';
 import Categories from './pages/Categories';
 import CategoryDetail from './pages/CategoryDetail';
@@ -35,7 +36,8 @@ function AppShell() {
     <div style={{ width: '100%', maxWidth: '100%', overflowX: 'clip', position: 'relative' }}>
       <ScrollToTop />
       <Navbar bagCount={cartCount} />
-      <Routes>
+      <ErrorBoundary>
+        <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/categories" element={<Categories />} />
         <Route path="/categories/:slug" element={<CategoryDetail />} />
@@ -61,7 +63,8 @@ function AppShell() {
         <Route path="/terms-conditions" element={<TermsConditions />} />
         <Route path="/terms" element={<TermsConditions />} />
         <Route path="/about" element={<About />} />
-      </Routes>
+        </Routes>
+      </ErrorBoundary>
       <Footer />
       {toastMessage && (
         <div
