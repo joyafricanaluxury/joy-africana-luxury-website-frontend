@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { apiFetch, resolveImageUrl } from '../services/api';
+import './Categories.css';
 import './CategoryDetail.css';
 
 function CategoryDetail() {
@@ -62,7 +63,7 @@ function CategoryDetail() {
             We couldn&apos;t find that collection
           </h1>
           <p className="cat-detail-subcopy" style={{ marginBottom: '28px' }}>
-            Explore our five signature luxury pillars to find what you&apos;re
+            Explore our signature luxury collections to find what you&apos;re
             looking for.
           </p>
           <Link to="/categories" className="btn btn-primary">
@@ -87,7 +88,9 @@ function CategoryDetail() {
           </nav>
 
           <h1 className="cat-detail-title">{category.name}</h1>
-          <p className="cat-detail-subcopy">{category.description}</p>
+          {category.description && (
+            <p className="cat-detail-subcopy">{category.description}</p>
+          )}
 
           <div className="cat-detail-cta-wrap">
             <Link
@@ -100,10 +103,10 @@ function CategoryDetail() {
         </div>
       </header>
 
-      {/* Sub-Category Portrait Overlay Grid */}
+      {/* Sub-Category Portrait Overlay Grid (same card design as /categories) */}
       <section className="cat-detail-showcase">
         <div className="container">
-          <div className="cat-detail-grid">
+          <div className="collections-grid">
             {subCategories.length === 0 ? (
               <p
                 style={{
@@ -123,20 +126,19 @@ function CategoryDetail() {
                   to={`/shop?category=${category.slug}&sub=${encodeURIComponent(
                     sub.slug || sub.name
                   )}`}
-                  className="subcat-card"
+                  className="collection-card"
                 >
-                  <div className="subcat-media">
+                  <div className="collection-media">
                     <img
                       src={sub.image}
                       alt={`${sub.name} — ${category.name}`}
-                      className="subcat-image"
+                      className="collection-image"
                       loading="lazy"
                     />
-                    <div className="subcat-overlay">
-                      <h2 className="subcat-name">{sub.name}</h2>
-                      <p className="subcat-parent-only">{category.name}</p>
-                      <span className="subcat-hairline" aria-hidden="true" />
-                      <span className="subcat-explore">Explore</span>
+                    <div className="collection-overlay">
+                      <span className="collection-count">{category.name}</span>
+                      <h2 className="collection-name">{sub.name}</h2>
+                      <span className="collection-cta">Explore Collection</span>
                     </div>
                   </div>
                 </Link>

@@ -15,7 +15,7 @@
   font-weight: 400;
   color: #261129;
   line-height: 1.1;
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 
 .cat-detail-subcopy {
@@ -35,39 +35,13 @@
   padding: 64px 0 96px;
 }
 
-.cat-detail-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 22px;
-}
-
-.subcat-parent-only {
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #F6C8D7;
-}
-
 .cat-not-found {
   padding: 96px 20px;
   text-align: center;
 }
 
-@media (max-width: 1023px) {
-  .cat-detail-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 18px;
-  }
-}
-
-@media (max-width: 767px) {
+@media (max-width: 639px) {
   .cat-detail-showcase {
     padding: 40px 0 64px;
-  }
-
-  .cat-detail-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    margin: 0;
   }
 }

@@ -62,7 +62,9 @@ function Categories() {
                         {pieceCount} {pieceCount === 1 ? 'PIECE' : 'PIECES'}
                       </span>
                       <h2 className="collection-name">{category.name}</h2>
-                      <p className="collection-desc">{category.description}</p>
+                      {category.description && (
+                        <p className="collection-desc">{category.description}</p>
+                      )}
                       <span className="collection-cta">Explore Collection</span>
                     </div>
                   </div>
