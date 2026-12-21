@@ -45,6 +45,21 @@ function Login() {
       }
     };
 
+    const renderGoogleButton = () => {
+      if (!window.google?.accounts?.id || !googleBtnRef.current) return;
+      const containerWidth =
+        googleBtnRef.current.parentElement?.clientWidth || 320;
+      const btnWidth = Math.max(200, Math.min(376, Math.floor(containerWidth)));
+      googleBtnRef.current.innerHTML = '';
+      window.google.accounts.id.renderButton(googleBtnRef.current, {
+        theme: 'outline',
+        size: 'large',
+        width: btnWidth,
+        text: 'continue_with',
+        shape: 'rectangular',
+      });
+    };
+
     const initGoogle = () => {
       if (!window.google?.accounts?.id || !googleBtnRef.current) return;
       window.google.accounts.id.initialize({
@@ -52,19 +67,21 @@ function Login() {
         callback: handleCredentialResponse,
         auto_select: false,
       });
-      googleBtnRef.current.innerHTML = '';
-      window.google.accounts.id.renderButton(googleBtnRef.current, {
-        theme: 'outline',
-        size: 'large',
-        width: 320,
-        text: 'continue_with',
-        shape: 'rectangular',
-      });
+      renderGoogleButton();
     };
+
+    let lastWidth = window.innerWidth;
+    const handleResize = () => {
+      if (Math.abs(window.innerWidth - lastWidth) > 12) {
+        lastWidth = window.innerWidth;
+        renderGoogleButton();
+      }
+    };
+    window.addEventListener('resize', handleResize);
 
     if (window.google?.accounts?.id) {
       initGoogle();
-      return;
+      return () => window.removeEventListener('resize', handleResize);
     }
 
     const existing = document.querySelector(
@@ -72,7 +89,10 @@ function Login() {
     );
     if (existing) {
       existing.addEventListener('load', initGoogle);
-      return () => existing.removeEventListener('load', initGoogle);
+      return () => {
+        existing.removeEventListener('load', initGoogle);
+        window.removeEventListener('resize', handleResize);
+      };
     }
 
     const script = document.createElement('script');
@@ -81,6 +101,7 @@ function Login() {
     script.defer = true;
     script.onload = initGoogle;
     document.head.appendChild(script);
+    return () => window.removeEventListener('resize', handleResize);
   }, [loginWithToken, navigate]);
 
   const handleSubmit = async (e) => {
@@ -125,10 +146,10 @@ function Login() {
             display: 'flex',
             justifyContent: 'center',
             width: '100%',
-            overflow: 'hidden',
+            minWidth: 0,
           }}
         >
-          <div ref={googleBtnRef} />
+          <div ref={googleBtnRef} style={{ maxWidth: '100%' }} />
         </div>
 
         <div className="auth-divider">
